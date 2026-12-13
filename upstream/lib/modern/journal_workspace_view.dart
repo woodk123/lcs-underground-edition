@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lcs_new_age/modern/journal_theme.dart';
 
-/// Shared fallback layout; the shell selects readers and supplies their content
-/// and live controls. These views own no campaign objects or command routing.
+/// The shell selects the reader, live controls and keyboard owner. Keep
+/// Classic's terminal in the actual layout so it never covers a control.
 class JournalWorkspaceView extends StatelessWidget {
   const JournalWorkspaceView({
     super.key,
@@ -23,64 +23,70 @@ class JournalWorkspaceView extends StatelessWidget {
   final Widget? returnControl, movement, choices, input;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.all(compact ? 12 : 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (!planning) ...[
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      heading,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -.6,
-                      ),
-                    ),
-                  ],
+  Widget build(BuildContext context) {
+    final stacked = choices != null && MediaQuery.sizeOf(context).width < 900;
+    final margin = compact ? 10.0 : 16.0;
+    return Padding(
+      padding: EdgeInsets.all(margin),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!planning && !classic)
+            _ReaderHeading(heading: heading, trailing: returnControl),
+          if (movement != null) ...[movement!, const SizedBox(height: 8)],
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: content),
+                if (choices != null && !stacked) ...[
+                  SizedBox(width: margin),
+                  SizedBox(width: compact ? 260 : 300, child: choices),
+                ],
+              ],
+            ),
+          ),
+          if (stacked) SizedBox(height: 180, child: choices),
+          if (input != null) ...[const SizedBox(height: 10), input!],
+        ],
+      ),
+    );
+  }
+}
+
+class _ReaderHeading extends StatelessWidget {
+  const _ReaderHeading({required this.heading, this.trailing, this.headingKey});
+
+  final String heading;
+  final Widget? trailing;
+  final Key? headingKey;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(8, 2, 4, 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  heading,
+                  key: headingKey,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: JournalPalette.title,
                 ),
               ),
-              ?returnControl,
-            ],
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (movement != null) ...[movement!, const SizedBox(height: 14)],
-        Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: classic
-                    ? const SizedBox()
-                    : Material(
-                        color: JournalPalette.card,
-                        shape: RoundedRectangleBorder(
-                          side: const BorderSide(color: JournalPalette.rule),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                        child: content,
-                      ),
-              ),
-              if (classic && !compact) ...[
-                const SizedBox(width: 22),
-                SizedBox(width: 286, child: choices),
-              ],
-            ],
-          ),
+            ),
+            ?trailing,
+          ],
         ),
-        if (classic && compact) SizedBox(height: 180, child: choices),
-        if (input != null) ...[const SizedBox(height: 10), input!],
-      ],
-    ),
+      ),
+      const Divider(height: 2, thickness: 2, color: JournalPalette.ink),
+    ],
   );
 }
 
@@ -90,27 +96,28 @@ class JournalProcessingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => JournalSurface(
     key: const ValueKey('journal-processing'),
-    lined: true,
     child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.hourglass_top, color: JournalPalette.brassDark),
-            SizedBox(height: 12),
-            Text(
-              'Preparing the next report',
-              textAlign: TextAlign.center,
-              style: JournalPalette.heading,
-            ),
-            SizedBox(height: 10),
-            Text(
-              'The campaign is still processing. The next report or decision will appear here.',
-              textAlign: TextAlign.center,
-              style: JournalPalette.small,
-            ),
-          ],
+      child: SingleChildScrollView(
+        child: Semantics(
+          liveRegion: true,
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 68,
+                child: Divider(
+                  color: JournalPalette.binding,
+                  height: 24,
+                  thickness: 5,
+                ),
+              ),
+              Text(
+                'Preparing the next report',
+                textAlign: TextAlign.center,
+                style: JournalPalette.title,
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -124,7 +131,6 @@ class JournalLiveGraphicView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => JournalSurface(
     key: const ValueKey('journal-live-graphic'),
-    lined: true,
     child: Center(child: SingleChildScrollView(child: graphic)),
   );
 }
@@ -148,22 +154,11 @@ class JournalManagementView extends StatelessWidget {
     key: const ValueKey('journal-management-page'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 4, 7),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                heading,
-                key: const ValueKey('journal-management-heading'),
-                style: JournalPalette.heading,
-              ),
-            ),
-            ?backControl,
-          ],
-        ),
+      _ReaderHeading(
+        heading: heading,
+        headingKey: const ValueKey('journal-management-heading'),
+        trailing: backControl,
       ),
-      const Divider(height: 1, color: JournalPalette.rule),
       Expanded(
         child: SingleChildScrollView(
           key: PageStorageKey(scrollStorageId),

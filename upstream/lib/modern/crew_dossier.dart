@@ -103,17 +103,13 @@ class CrewInspector extends StatelessWidget {
       child: Material(
         key: const ValueKey('crew-inspector'),
         color: _paper,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(3),
-          side: const BorderSide(color: _rule),
-        ),
+        shape: const RoundedRectangleBorder(side: BorderSide(color: _ink)),
         clipBehavior: Clip.antiAlias,
         child: Ink(
           decoration: journalPaperDecoration(),
           child: DefaultTextStyle.merge(
             style: const TextStyle(
-              fontFamily: JournalPalette.serif,
-              fontFamilyFallback: ['ModernSans'],
+              fontFamily: JournalPalette.sans,
               fontSize: 12,
               height: 1.35,
               color: _ink,
@@ -445,9 +441,8 @@ class _CrewDossierState extends State<CrewDossier> {
                 surfaceTintColor: Colors.transparent,
                 insetPadding: const EdgeInsets.all(20),
                 clipBehavior: Clip.antiAlias,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(4),
-                  side: const BorderSide(color: JournalPalette.brassDark),
+                shape: const RoundedRectangleBorder(
+                  side: BorderSide(color: _ink),
                 ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
@@ -460,8 +455,7 @@ class _CrewDossierState extends State<CrewDossier> {
                       padding: EdgeInsets.zero,
                       child: DefaultTextStyle.merge(
                         style: const TextStyle(
-                          fontFamily: JournalPalette.serif,
-                          fontFamilyFallback: ['ModernSans'],
+                          fontFamily: JournalPalette.sans,
                           color: _ink,
                           fontSize: 15,
                           height: 1.45,
@@ -626,15 +620,16 @@ class _CrewDossierState extends State<CrewDossier> {
     ),
   );
 
-  Widget _topBar() => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 10, 16, 0),
+  Widget _topBar() => Container(
+    color: _ink,
+    padding: const EdgeInsets.fromLTRB(24, 2, 16, 2),
     child: Row(
       children: [
         const Expanded(
           child: Text(
             'PERSONNEL DOSSIER',
             style: TextStyle(
-              color: _muted,
+              color: JournalPalette.page,
               fontWeight: FontWeight.w700,
               fontSize: 12,
               letterSpacing: 1.7,
@@ -646,7 +641,11 @@ class _CrewDossierState extends State<CrewDossier> {
           tooltip: 'Close dossier',
           autofocus: true,
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close, color: _ink),
+          style: IconButton.styleFrom(
+            foregroundColor: JournalPalette.page,
+            focusColor: JournalPalette.binding,
+          ),
+          icon: const Icon(Icons.close),
         ),
       ],
     ),
@@ -665,7 +664,7 @@ class _CrewDossierState extends State<CrewDossier> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CrewPortrait(person: person, size: 64, borderRadius: 3),
+            CrewPortrait(person: person, size: 64),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -674,11 +673,7 @@ class _CrewDossierState extends State<CrewDossier> {
                   Text(
                     person.name.isEmpty ? 'Unnamed person' : person.name,
                     key: const ValueKey('crew-dossier-name'),
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      height: 1.12,
-                    ),
+                    style: JournalPalette.title,
                   ),
                   if (person.properName.isNotEmpty &&
                       person.properName != person.name)
@@ -738,7 +733,6 @@ class _CrewDossierState extends State<CrewDossier> {
                         : compact
                         ? 88
                         : 132,
-                    borderRadius: 3,
                   ),
                   SizedBox(
                     width: widget.embedded
@@ -754,15 +748,13 @@ class _CrewDossierState extends State<CrewDossier> {
                         Text(
                           person.name.isEmpty ? 'Unnamed person' : person.name,
                           key: const ValueKey('crew-dossier-name'),
-                          style: TextStyle(
+                          style: JournalPalette.title.copyWith(
                             fontSize: widget.embedded
                                 ? (compact ? 20 : 22)
                                 : compact
                                 ? 24
                                 : 32,
-                            fontWeight: FontWeight.w800,
-                            height: 1.12,
-                            letterSpacing: widget.embedded ? 0 : -.7,
+                            height: 1.2,
                           ),
                         ),
                         if (person.properName.isNotEmpty &&
@@ -822,13 +814,13 @@ class _CrewDossierState extends State<CrewDossier> {
       if (_scroll.hasClients) _scroll.jumpTo(0);
     },
     style: TextButton.styleFrom(
-      foregroundColor: _tab == value ? _ink : _muted,
+      foregroundColor: _tab == value ? JournalPalette.card : _ink,
       backgroundColor: _tab == value
-          ? JournalPalette.selected
-          : JournalPalette.inset,
+          ? JournalPalette.binding
+          : Colors.transparent,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       side: BorderSide(color: _tab == value ? JournalPalette.binding : _rule),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
+      shape: const RoundedRectangleBorder(),
     ),
     icon: Icon(icon, size: 18),
     label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -1350,14 +1342,9 @@ class _CrewDossierState extends State<CrewDossier> {
     children: [
       Row(
         children: [
-          Icon(icon, size: 19, color: _teal),
+          Icon(icon, size: 19, color: JournalPalette.binding),
           const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
-            ),
-          ),
+          Expanded(child: Text(title, style: JournalPalette.heading)),
         ],
       ),
       Padding(
@@ -1395,7 +1382,6 @@ class _CrewDossierState extends State<CrewDossier> {
                   ? JournalPalette.danger.withValues(alpha: .3)
                   : _rule,
             ),
-            borderRadius: BorderRadius.circular(3),
           ),
           child: Text(
             label,

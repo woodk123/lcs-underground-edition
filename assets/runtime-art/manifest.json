@@ -476,6 +476,32 @@
       "runtime_sha256": "d08f7e6d927e4e5f07d45da9e5cc612c32c52d264ff20b568ddf8963defc3c20",
       "original_bytes": 1813669,
       "runtime_bytes": 234426
+    },
+    {
+      "original_path": "assets/runtime-art/source/press_cover.png",
+      "runtime_path": "upstream/assets/modern/press_cover.webp",
+      "width": 1086,
+      "height": 1448,
+      "mode": "RGB",
+      "lossless": false,
+      "has_alpha": false,
+      "original_sha256": "4ce2d723ae68d162fce66bc327f30ea4f6fddac277c1b272de41b3b675a2c7ca",
+      "runtime_sha256": "990b1d981e88886aa5f5c149c25969134fe418d1c915f0bb7119ef1e44fa28f0",
+      "original_bytes": 3311619,
+      "runtime_bytes": 595108
+    },
+    {
+      "original_path": "assets/runtime-art/source/press_network.png",
+      "runtime_path": "upstream/assets/modern/press_network.webp",
+      "width": 1942,
+      "height": 809,
+      "mode": "RGB",
+      "lossless": false,
+      "has_alpha": false,
+      "original_sha256": "28cea5a4bc0c04b97896553fedad59693ea83f3b25ef6974f66ee14cd0c7f11f",
+      "runtime_sha256": "038f0ca940ea4c88aebbeb951eb0f35713853f98cf30a759a390f2005c1ea106",
+      "original_bytes": 2920612,
+      "runtime_bytes": 515666
     }
   ]
 }

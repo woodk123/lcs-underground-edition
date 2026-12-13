@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/engine/title_menu_context.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/time.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
@@ -232,6 +233,13 @@ Future<void> viewHighScores([HighScore? yourScore]) async {
   mvaddstr(24, 40, "\$ Spent: ${highScores.universalSpent}");
   mvaddstr(23, 60, "Flags Bought: ${highScores.universalFlagBuys}");
   mvaddstr(24, 60, "Flags Burned: ${highScores.universalFlagBurns}");
+  // The score reader accepts any key. Enter is its visible continuation.
+  move(1, 0);
+  console.addAction('Enter', 'Continue');
+  describeTitleMenu(
+    console,
+    TitleMenuFrame(TitleMenu.scores, 'The Liberal ELITE', console.actions),
+  );
   await getKey();
 }
 

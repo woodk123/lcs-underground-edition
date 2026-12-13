@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
@@ -17,6 +18,7 @@ import 'package:lcs_new_age/location/location.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/modern/crew_dossier.dart';
 import 'package:lcs_new_age/modern/crew_portrait.dart';
+import 'package:lcs_new_age/modern/day_report.dart';
 import 'package:lcs_new_age/modern/injury_status.dart';
 import 'package:lcs_new_age/modern/journal_bases.dart';
 import 'package:lcs_new_age/modern/journal_city_plan.dart';
@@ -59,9 +61,9 @@ export 'package:lcs_new_age/modern/journal_sections.dart'
 /// A local pointer draft retains the exact source action and its revision.
 typedef _PreparedOrder = ({ConsoleAction action, int revision});
 
-/// The organiser is one open journal: team and job card on the left, the
-/// selected report, pool, or target map on the right. Changing a portrait or a
-/// page is local; only the controller dispatches original engine commands.
+/// The crew and current assignment stay beside the report, pool or city plan.
+/// Changing a portrait or page is local. Only the controller dispatches
+/// original engine commands.
 class OrganisationJournal extends StatefulWidget {
   const OrganisationJournal({
     super.key,
@@ -430,23 +432,22 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     builder: (context, _) => LayoutBuilder(
       builder: (context, bounds) {
         final narrow = bounds.maxWidth < 1000;
-        final inset = bounds.maxWidth < 650 ? 5.0 : 12.0;
-        return DecoratedBox(
-          decoration: const BoxDecoration(
-            color: JournalPalette.leather,
-            image: DecorationImage(
-              image: AssetImage(JournalPalette.leatherAsset),
-              fit: BoxFit.cover,
-              opacity: .7,
-            ),
-          ),
+        return ColoredBox(
+          color: JournalPalette.ink,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(inset, 6, inset, 7),
+            padding: EdgeInsets.symmetric(horizontal: narrow ? 5 : 8),
             child: DefaultTextStyle(
               style: JournalPalette.body,
               child: Column(
                 children: [
                   _sectionTabs(narrow),
+                  if (_normalHeadquarters)
+                    DayReportStrip(
+                      history: controller.dayHistory,
+                      onPlan: controller.canNavigate && !_hasUnconfirmedDraft
+                          ? _openDailyPlan
+                          : null,
+                    ),
                   Expanded(
                     child: _showPeople
                         ? JournalSurface(
@@ -528,10 +529,14 @@ class OrganisationJournalState extends State<OrganisationJournal> {
                             children: [
                               _squadTabs(narrow),
                               Expanded(
-                                flex: narrow ? 43 : 44,
+                                flex: narrow
+                                    ? 43
+                                    : bounds.maxWidth < 1360
+                                    ? 44
+                                    : 46,
                                 child: _teamPage(narrow),
                               ),
-                              JournalBinding(width: narrow ? 22 : 30),
+                              const SizedBox(width: 2),
                               Expanded(
                                 flex: narrow ? 51 : 50,
                                 child: _contextPage(narrow),
@@ -557,6 +562,20 @@ class OrganisationJournalState extends State<OrganisationJournal> {
       widget.section != networkJournalSection &&
       !_managementDialog &&
       !_hasUnconfirmedDraft;
+
+  bool get _normalHeadquarters =>
+      _headquartersKeysActive &&
+      widget.section == JournalSection.organisation.id &&
+      widget.detail == null &&
+      widget.inspectedPerson == null &&
+      !widget.fullSpreadDetail &&
+      !_showReports &&
+      !_orders &&
+      !allocating &&
+      !activityFrame &&
+      !planning &&
+      _selectedDestination == null &&
+      controller.headquarters?.siege == null;
 
   bool get _headquartersKeysActive =>
       console.screen == 'headquarters' &&
@@ -592,177 +611,244 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     const tabs = JournalSection.values;
     final reviews = controller.networkReviews.count(game.pool);
     final peopleReviews = controller.organisationReviews.notices.length;
-    Widget tab(JournalSection item) => Padding(
-      key: _sectionKeys.putIfAbsent(
-        item.id,
-        () => GlobalKey(debugLabel: 'Journal section ${item.id}'),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Tooltip(
-        excludeFromSemantics: true,
-        message: controller.canNavigate
-            ? '${item.id == networkJournalSection ? 'Sleeper agents · monthly standing orders' : item.label}. ${_sectionShortcutHelp(item.id)}'
-            : '${item.label}: finish the current decision first.',
-        child: Material(
-          color: Colors.transparent,
-          child: Ink(
-            key: ValueKey('journal-section:${item.id}'),
-            decoration: journalTabDecoration(
-              selected: widget.section == item.id,
-              enabled: controller.canNavigate,
+    final enlarged = widget.textScale > 1.1;
+    final twoLines =
+        narrow || enlarged || MediaQuery.sizeOf(context).width < 1200;
+    final height = twoLines ? (enlarged ? 72.0 : 58.0) : 52.0;
+
+    Widget tab(JournalSection item) {
+      final selected = widget.section == item.id;
+      final enabled = controller.canNavigate;
+      final shortcut = _originalSectionShortcut(item.id);
+      final count = item.id == peopleJournalSection
+          ? peopleReviews
+          : item.id == networkJournalSection
+          ? reviews
+          : 0;
+      final label = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            item.label,
+            style: JournalPalette.title.copyWith(
+              fontSize: twoLines ? 15 : 16,
+              letterSpacing: .3,
+              color: selected || enabled
+                  ? JournalPalette.card
+                  : JournalPalette.rule,
             ),
+          ),
+          if (count > 0)
+            Container(
+              margin: const EdgeInsets.only(left: 4),
+              color: JournalPalette.selected,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                '$count',
+                style: JournalPalette.small.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: JournalPalette.ink,
+                ),
+              ),
+            ),
+        ],
+      );
+      final shortcutLabel = shortcut == null
+          ? null
+          : JournalShortcutBadge(shortcut: shortcut, primary: true);
+      return SizedBox(
+        key: _sectionKeys.putIfAbsent(
+          item.id,
+          () => GlobalKey(debugLabel: 'Journal section ${item.id}'),
+        ),
+        height: height,
+        child: Tooltip(
+          excludeFromSemantics: true,
+          message: enabled
+              ? '${item.id == networkJournalSection ? 'Sleeper agents · monthly standing orders' : item.label}. ${_sectionShortcutHelp(item.id)}'
+              : '${item.label}: finish the current decision first.',
+          child: Material(
+            key: ValueKey('journal-section:${item.id}'),
+            color: selected ? JournalPalette.binding : JournalPalette.ink,
             child: InkWell(
-              onTap: controller.canNavigate
-                  ? () => widget.onSection?.call(item.id)
-                  : null,
+              focusColor: Colors.white.withValues(alpha: .28),
+              hoverColor: Colors.white.withValues(alpha: .12),
+              onTap: enabled ? () => widget.onSection?.call(item.id) : null,
               child: Semantics(
                 button: true,
-                enabled: controller.canNavigate,
+                enabled: enabled,
                 excludeSemantics: true,
-                selected: widget.section == item.id,
-                label: item.id == peopleJournalSection && peopleReviews > 0
-                    ? 'People. $peopleReviews changes to review.'
-                    : item.id == networkJournalSection && reviews > 0
-                    ? 'Network. $reviews ${reviews == 1 ? 'role' : 'roles'} to review.'
+                selected: selected,
+                label: item.id == peopleJournalSection && count > 0
+                    ? 'People. $count changes to review.'
+                    : item.id == networkJournalSection && count > 0
+                    ? 'Network. $count ${count == 1 ? 'role' : 'roles'} to review.'
                     : item.label,
                 hint:
                     '${_sectionShortcutHelp(item.id)}${item.id == networkJournalSection ? ' Sleeper agents · monthly standing orders.' : ''}',
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 3,
-                    vertical: 4,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          JournalIllustratedIcon(
-                            icon: item.icon,
-                            size: narrow ? 22 : 28,
-                          ),
-                          if (_originalSectionShortcut(item.id)
-                              case final shortcut?) ...[
-                            const SizedBox(width: 4),
-                            JournalShortcutBadge(shortcut: shortcut),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: JournalPalette.small.copyWith(
-                                fontSize: narrow ? 10 : 12,
-                                fontWeight: FontWeight.w700,
-                                color: JournalPalette.ink,
-                              ),
-                            ),
-                          ),
-                          if (item.id == networkJournalSection && reviews > 0 ||
-                              item.id == peopleJournalSection &&
-                                  peopleReviews > 0)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 4),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: JournalPalette.selected,
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  child: Text(
-                                    '${item.id == peopleJournalSection ? peopleReviews : reviews}',
-                                    style: JournalPalette.small.copyWith(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Flex(
+                      direction: twoLines ? Axis.vertical : Axis.horizontal,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: twoLines ? 3 : 6,
+                      children: [label, ?shortcutLabel],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    return SizedBox(
-      height: narrow ? 72 : 80,
-      child: Row(
-        children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, bounds) {
-                // Let the complete tab, including borders and the current
-                // font's badge metrics, determine its minimum usable width.
-                final minimumTabWidth = (bounds.maxWidth / tabs.length).clamp(
-                  widget.textScale > 1.1 ? 120.0 : 100.0,
-                  double.infinity,
-                );
-                return Scrollbar(
-                  controller: _sectionScroll,
-                  child: SingleChildScrollView(
-                    key: const ValueKey('journal-section-scroll'),
-                    controller: _sectionScroll,
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final item in tabs)
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minWidth: minimumTabWidth,
-                            ),
-                            child: IntrinsicWidth(child: tab(item)),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          Tooltip(
-            message: 'Field guide',
-            excludeFromSemantics: true,
-            child: Semantics(
-              button: true,
-              excludeSemantics: true,
-              label: 'Field guide',
-              hint: 'Keyboard shortcut: F1',
-              onTap: widget.onHelp,
-              child: TextButton.icon(
-                onPressed: widget.onHelp,
-                icon: const Icon(
-                  Icons.keyboard_outlined,
-                  color: JournalPalette.brassLight,
-                ),
-                label: Text(
-                  'Keys · F1',
-                  style: JournalPalette.small.copyWith(
-                    color: JournalPalette.brassLight,
-                  ),
-                ),
+      );
+    }
+
+    return Row(
+      children: [
+        if (!narrow)
+          SizedBox(
+            width: 58,
+            child: Center(
+              child: SvgPicture.asset(
+                'assets/modern/app_mark.svg',
+                width: 34,
+                height: 34,
+                excludeFromSemantics: true,
               ),
             ),
           ),
-        ],
-      ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              // Keep the whole strip visible at the normal reading size.
+              // Scoped “HQ” hints must not push Options off the right edge.
+              final pageSize = enlarged || narrow
+                  ? ((bounds.maxWidth - 72) / (92 * widget.textScale))
+                        .floor()
+                        .clamp(1, tabs.length)
+                  : tabs.length;
+              final paged = pageSize < tabs.length;
+              final pageWidth = bounds.maxWidth - (paged ? 72 : 0);
+              final stripWidth = pageWidth * tabs.length / pageSize;
+              return Row(
+                children: [
+                  if (paged)
+                    _sectionStep(false, pageWidth, stripWidth)
+                  else
+                    const SizedBox.shrink(),
+                  Expanded(
+                    child: Scrollbar(
+                      controller: _sectionScroll,
+                      child: SingleChildScrollView(
+                        key: const ValueKey('journal-section-scroll'),
+                        controller: _sectionScroll,
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: stripWidth,
+                          child: Row(
+                            children: [
+                              for (final item in tabs)
+                                Expanded(
+                                  flex: twoLines
+                                      ? 1
+                                      : 4 +
+                                            item.label.length +
+                                            (item.originalRoute == null
+                                                ? 0
+                                                : 6 +
+                                                      item
+                                                          .originalRoute!
+                                                          .length),
+                                  child: tab(item),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (paged)
+                    _sectionStep(true, pageWidth, stripWidth)
+                  else
+                    const SizedBox.shrink(),
+                ],
+              );
+            },
+          ),
+        ),
+        Tooltip(
+          message: 'Field guide',
+          excludeFromSemantics: true,
+          child: Semantics(
+            button: true,
+            excludeSemantics: true,
+            label: 'Field guide',
+            hint: 'Keyboard shortcut: F1',
+            onTap: widget.onHelp,
+            child: TextButton.icon(
+              onPressed: widget.onHelp,
+              style: TextButton.styleFrom(
+                foregroundColor: JournalPalette.brassLight,
+                backgroundColor: JournalPalette.ink,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              icon: const Icon(Icons.keyboard_outlined, size: 18),
+              label: const Text('F1'),
+            ),
+          ),
+        ),
+      ],
     );
   }
+
+  Widget _sectionStep(
+    bool forward,
+    double pageWidth,
+    double stripWidth,
+  ) => SizedBox(
+    width: 36,
+    child: ListenableBuilder(
+      listenable: _sectionScroll,
+      builder: (context, _) {
+        // A size change can attach the new strip before Flutter detaches
+        // the old one. Only the most recently attached position is live.
+        final current = _sectionScroll.positions.lastOrNull;
+        // After a reading-size change the old viewport extent may still
+        // be zero. Use this layout's widths and only read the scroll offset.
+        final offset = current != null && current.hasPixels
+            ? current.pixels
+            : 0.0;
+        final enabled = forward
+            ? offset < stripWidth - pageWidth - .5
+            : offset > .5;
+        return IconButton(
+          tooltip: forward ? 'Next sections' : 'Previous sections',
+          color: JournalPalette.page,
+          disabledColor: JournalPalette.muted,
+          padding: EdgeInsets.zero,
+          icon: Icon(forward ? Icons.chevron_right : Icons.chevron_left),
+          onPressed: !enabled
+              ? null
+              : () {
+                  final position = _sectionScroll.positions.lastOrNull;
+                  if (position == null || !position.hasContentDimensions) {
+                    return;
+                  }
+                  position.jumpTo(
+                    (position.pixels + (forward ? pageWidth : -pageWidth))
+                        .clamp(
+                          position.minScrollExtent,
+                          position.maxScrollExtent,
+                        ),
+                  );
+                },
+        );
+      },
+    ),
+  );
 
   Widget _peopleView() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1156,51 +1242,118 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     }
   }
 
-  Widget _squadTabs(bool narrow) => SizedBox(
-    width: narrow ? 43 : 57,
-    child: Column(
-      children: [
-        OutlinedButton(
-          key: const ValueKey('journal-daily-plan'),
-          onPressed: controller.canNavigate
-              ? () => unawaited(_openDailyPlan())
-              : null,
-          style: OutlinedButton.styleFrom(
-            backgroundColor: JournalPalette.page,
-            foregroundColor: JournalPalette.ink,
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            minimumSize: const Size(44, 44),
-          ),
+  Widget _dailyPlanButton() {
+    final idle = game.pool.where(movementNeedsOrder).length;
+    final countLabel = idle == 1
+        ? '1 person across the movement needs an order.'
+        : '$idle people across the movement need orders.';
+    return Tooltip(
+      message: idle == 0 ? countLabel : '$countLabel They can also lay low.',
+      excludeFromSemantics: true,
+      child: OutlinedButton(
+        key: const ValueKey('journal-daily-plan'),
+        onPressed: controller.canNavigate ? _openDailyPlan : null,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: JournalPalette.ink,
+          foregroundColor: JournalPalette.page,
+          side: BorderSide.none,
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          minimumSize: const Size(44, 44),
+        ),
+        child: Semantics(
+          label: 'Daily plan',
+          hint: countLabel,
+          excludeSemantics: true,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.view_agenda_outlined, size: 20),
               Text(
                 'Daily\nplan',
-                semanticsLabel: 'Daily plan',
                 textAlign: TextAlign.center,
-                style: JournalPalette.small.copyWith(fontSize: 9, height: 1.1),
+                style: JournalPalette.small.copyWith(
+                  fontSize: 11,
+                  height: 1.15,
+                  fontWeight: FontWeight.bold,
+                  color: JournalPalette.page,
+                ),
+              ),
+              const SizedBox(height: 6),
+              ColoredBox(
+                color: idle > 0
+                    ? JournalPalette.selected
+                    : JournalPalette.leather,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 5,
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '$idle',
+                        key: const ValueKey('journal-needs-order'),
+                        style: JournalPalette.title.copyWith(
+                          fontSize: 17,
+                          color: idle > 0
+                              ? JournalPalette.ink
+                              : JournalPalette.page,
+                        ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          idle == 1 ? 'Needs\norder' : 'Need\norders',
+                          textAlign: TextAlign.center,
+                          style: JournalPalette.small.copyWith(
+                            fontSize: 11,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                            color: idle > 0
+                                ? JournalPalette.ink
+                                : JournalPalette.page,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _squadTabs(bool narrow) => SizedBox(
+    width: narrow ? 48 : 58,
+    child: Column(
+      children: [
+        _dailyPlanButton(),
         Expanded(
           child: ListView(
             children: [
               for (final team in game.squads)
                 Padding(
-                  padding: const EdgeInsets.only(top: 6, right: 3),
+                  padding: const EdgeInsets.only(top: 4, right: 4),
                   child: Tooltip(
                     message:
                         '${team.name}\n${team.members.length}/6 crew · ${team.activity.description}',
                     child: Material(
                       color: Colors.transparent,
                       child: Ink(
-                        decoration: journalTabDecoration(
-                          selected: team.id == squad?.id,
-                        ),
+                        color: team.id == squad?.id
+                            ? JournalPalette.page
+                            : JournalPalette.ink,
                         child: InkWell(
                           key: ValueKey('journal-squad:${team.id}'),
+                          focusColor: JournalPalette.selected.withValues(
+                            alpha: .55,
+                          ),
+                          hoverColor: JournalPalette.selected.withValues(
+                            alpha: .22,
+                          ),
                           onTap: controller.canNavigate
                               ? () async {
                                   widget.onCloseInspection?.call();
@@ -1235,13 +1388,20 @@ class OrganisationJournalState extends State<OrganisationJournal> {
                                     const Icon(Icons.group_outlined, size: 28),
                                   Text(
                                     '${team.members.length}/6',
-                                    style: JournalPalette.small,
+                                    style: JournalPalette.small.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: team.id == squad?.id
+                                          ? JournalPalette.ink
+                                          : JournalPalette.page,
+                                    ),
                                   ),
                                   if (team.activity.type != ActivityType.none)
-                                    const Icon(
+                                    Icon(
                                       Icons.assignment_turned_in,
-                                      size: 12,
-                                      color: JournalPalette.binding,
+                                      size: 14,
+                                      color: team.id == squad?.id
+                                          ? JournalPalette.binding
+                                          : JournalPalette.selected,
                                     ),
                                 ],
                               ),
@@ -1284,14 +1444,31 @@ class OrganisationJournalState extends State<OrganisationJournal> {
               ));
 
   Widget _teamPage(bool narrow) => JournalSurface(
-    padding: const EdgeInsets.all(8),
+    padding: const EdgeInsets.fromLTRB(10, 8, 0, 8),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: LayoutBuilder(
             builder: (context, bounds) {
-              final compactHeader = _compact || bounds.maxHeight < 620;
+              final solo =
+                  _showSquadNumberKeys &&
+                  !_hasJob &&
+                  !_skills &&
+                  !_showReports &&
+                  !_orders &&
+                  members.length == 1 &&
+                  person == members.first &&
+                  controller.headquarters?.siege == null;
+              final feature = solo && !_compact && bounds.maxHeight >= 490;
+              final enlarged = widget.textScale > 1.1;
+              // At enlarged reading sizes the counters need their own line
+              // so the squad title remains readable alongside the skills toggle.
+              final stackFacts =
+                  enlarged && bounds.maxWidth < 480 && bounds.maxHeight >= 500;
+              final compactHeader = feature
+                  ? !enlarged
+                  : !stackFacts && (_compact || bounds.maxHeight < 630);
               final headerActor = person;
               final healthWarning =
                   headerActor != null &&
@@ -1306,10 +1483,12 @@ class OrganisationJournalState extends State<OrganisationJournal> {
                   : healthWarning
                   ? 96.0
                   : 86.0;
-              final headerHeight = compactHeader
+              final headerHeight = feature
+                  ? (enlarged ? 149.0 : 135.0)
+                  : compactHeader
                   ? compactHeaderHeight
                   : widget.textScale > 1.1
-                  ? (narrow ? 130.0 : 140.0)
+                  ? (stackFacts ? 142.0 : 140.0)
                   : (bounds.maxHeight * .25).clamp(
                       108.0,
                       narrow ? 108.0 : 120.0,
@@ -1334,10 +1513,22 @@ class OrganisationJournalState extends State<OrganisationJournal> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (feature)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: OrganisationSkyline(
+                        height: (bounds.maxHeight * (enlarged ? .14 : .34))
+                            .clamp(76.0, bounds.maxWidth * .65),
+                      ),
+                    ),
                   SizedBox(
                     height: headerHeight,
                     child: SingleChildScrollView(
-                      child: _teamHeader(narrow, compactHeader: compactHeader),
+                      child: _teamHeader(
+                        narrow,
+                        compactHeader: compactHeader,
+                        featured: feature,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -1351,7 +1542,9 @@ class OrganisationJournalState extends State<OrganisationJournal> {
                     const SizedBox(height: 6),
                   ],
                   Expanded(
-                    child: _skills ? _skillsPaper(person) : _crewPaper(),
+                    child: _skills
+                        ? _skillsPaper(person)
+                        : _crewPaper(solo: solo),
                   ),
                   if (controller.message != null)
                     Text(
@@ -1367,13 +1560,17 @@ class OrganisationJournalState extends State<OrganisationJournal> {
             },
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 10),
         _innerRail(narrow),
       ],
     ),
   );
 
-  Widget _teamHeader(bool narrow, {bool compactHeader = false}) {
+  Widget _teamHeader(
+    bool narrow, {
+    required bool compactHeader,
+    required bool featured,
+  }) {
     final actor = person;
     final teamName = undercover
         ? 'Undercover network'
@@ -1396,6 +1593,7 @@ class OrganisationJournalState extends State<OrganisationJournal> {
           : OrganisationTeamActorView(
               personId: actor.id,
               name: actor.name,
+              featured: featured,
               location: location,
               status:
                   'Juice ${actor.juice} · ${actor.blood}/${actor.maxBlood} blood',
@@ -1404,10 +1602,12 @@ class OrganisationJournalState extends State<OrganisationJournal> {
               statusWarning: actor.blood < actor.maxBlood || wounded,
               portrait: CrewPortrait(
                 person: actor,
-                size: _compact || compactHeader
+                size: featured
+                    ? (widget.textScale > 1.1 ? 76 : 94)
+                    : _compact || (compactHeader && widget.textScale > 1.1)
                     ? 36
-                    : narrow
-                    ? 46
+                    : compactHeader || narrow
+                    ? 48
                     : 58,
               ),
               onInspect: () => widget.onInspect(actor),
@@ -1429,141 +1629,137 @@ class OrganisationJournalState extends State<OrganisationJournal> {
 
   Widget _innerRail(bool narrow) => SizedBox(
     width: widget.textScale > 1.1
-        ? 104
+        ? 102
         : narrow
-        ? 64
-        : 72,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _railButton(
-                  Icons.receipt_long,
-                  'Reports',
-                  _showReports && !_orders && widget.detail == null,
-                  controller.canNavigate
-                      ? () async {
-                          _orderBrowser.settleTaskScroll();
-                          if (await controller.returnToHeadquarters() &&
-                              mounted) {
-                            widget.onCloseInspection?.call();
-                            setState(() {
-                              _orders = false;
-                              _pool = false;
-                              _pendingOrder = null;
-                              _showReports = true;
-                            });
+        ? 70
+        : 78,
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        color: JournalPalette.inset,
+        border: Border(left: BorderSide(color: JournalPalette.rule)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _railButton(
+                    Icons.receipt_long,
+                    'Reports',
+                    _showReports && !_orders && widget.detail == null,
+                    controller.canNavigate
+                        ? () async {
+                            _orderBrowser.settleTaskScroll();
+                            if (await controller.returnToHeadquarters() &&
+                                mounted) {
+                              widget.onCloseInspection?.call();
+                              setState(() {
+                                _orders = false;
+                                _pool = false;
+                                _pendingOrder = null;
+                                _showReports = true;
+                              });
+                            }
                           }
-                        }
-                      : null,
-                  key: 'journal-reports',
-                  semanticLabel: 'Crew reports',
-                ),
-                _railButton(
-                  Icons.assignment,
-                  'Orders',
-                  _orders || activityFrame || planning,
-                  person == null || !controller.canNavigate
-                      ? null
-                      : () async {
-                          widget.onCloseInspection?.call();
-                          setState(() {
-                            _orders = true;
-                            _pool = false;
-                            _showReports = false;
-                          });
-                          await _openGroup(
-                            _orderBrowser.group,
-                            categoryId: _orderBrowser.categoryId,
-                          );
-                        },
-                  key: 'journal-orders',
-                ),
-                const SizedBox(height: 7),
-                if (_orders || activityFrame || planning) ...[
-                  for (final (index, icon, label) in <(int, IconData, String)>[
-                    (0, Icons.account_balance, 'Business'),
-                    (1, Icons.people, 'Personnel'),
-                    (2, Icons.campaign, 'Activism'),
-                    (3, Icons.security, 'Operations'),
-                  ])
-                    _railButton(
-                      icon,
-                      label,
-                      _orderBrowser.group == index,
-                      controller.canNavigate ? () => _openGroup(index) : null,
-                      key: 'journal-order-group:$index',
-                    ),
+                        : null,
+                    key: 'journal-reports',
+                    semanticLabel: 'Crew reports',
+                  ),
+                  _railButton(
+                    Icons.assignment,
+                    'Orders',
+                    _orders || activityFrame || planning,
+                    person == null || !controller.canNavigate
+                        ? null
+                        : _openOrders,
+                    key: 'journal-orders',
+                  ),
+                  const SizedBox(height: 7),
+                  if (_orders || activityFrame || planning) ...[
+                    for (final (index, icon, label)
+                        in <(int, IconData, String)>[
+                          (0, Icons.account_balance, 'Business'),
+                          (1, Icons.people, 'Personnel'),
+                          (2, Icons.campaign, 'Activism'),
+                          (3, Icons.security, 'Operations'),
+                        ])
+                      _railButton(
+                        icon,
+                        label,
+                        _orderBrowser.group == index,
+                        controller.canNavigate ? () => _openGroup(index) : null,
+                        key: 'journal-order-group:$index',
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
-        _railButton(
-          Icons.manage_accounts,
-          'Assign to\nsquads',
-          _pool || allocating,
-          controller.canNavigate
-              ? () async {
-                  widget.onCloseInspection?.call();
-                  if (await controller.openAllocation(squad?.id)) {
-                    if (mounted) {
-                      setState(() {
-                        _pool = true;
-                        _orders = false;
-                      });
+          _railButton(
+            Icons.manage_accounts,
+            'Assign to\nsquads',
+            _pool || allocating,
+            controller.canNavigate
+                ? () async {
+                    widget.onCloseInspection?.call();
+                    if (await controller.openAllocation(squad?.id)) {
+                      if (mounted) {
+                        setState(() {
+                          _pool = true;
+                          _orders = false;
+                        });
+                      }
                     }
                   }
-                }
-              : null,
-          key: 'journal-pool',
-          semanticLabel: 'Assign to squads',
-        ),
-        _railButton(
-          Icons.assignment_ind,
-          'All people',
-          console.navigation?.section == 'people' ||
-              console.journalProfile != null,
-          controller.canNavigate
-              ? () async {
-                  widget.onCloseInspection?.call();
-                  setState(() {
-                    _orders = false;
-                    _pool = false;
-                    _showReports = false;
-                    _personnelTools = false;
-                    _pendingOrder = null;
-                  });
-                  if (widget.onSection != null) {
-                    widget.onSection!(peopleJournalSection);
-                  } else {
-                    await controller.openPersonnelDirectory();
+                : null,
+            key: 'journal-pool',
+            semanticLabel: 'Assign to squads',
+          ),
+          _railButton(
+            Icons.assignment_ind,
+            'All people',
+            console.navigation?.section == 'people' ||
+                console.journalProfile != null,
+            controller.canNavigate
+                ? () async {
+                    widget.onCloseInspection?.call();
+                    setState(() {
+                      _orders = false;
+                      _pool = false;
+                      _showReports = false;
+                      _personnelTools = false;
+                      _pendingOrder = null;
+                    });
+                    if (widget.onSection != null) {
+                      widget.onSection!(peopleJournalSection);
+                    } else {
+                      await controller.openPersonnelDirectory();
+                    }
                   }
-                }
-              : null,
-          key: 'journal-clipboard',
-        ),
-        _railButton(
-          Icons.directions_car,
-          'Vehicles',
-          console.navigation?.section == 'vehicles',
-          controller.canNavigate && !undercover
-              ? () => _openManagementSection('v')
-              : null,
-          key: 'journal-vehicles',
-        ),
-        _railButton(
-          Icons.inventory_2,
-          'Equipment',
-          console.navigation?.section == 'equipment',
-          controller.canNavigate ? () => _openManagementSection('e') : null,
-          key: 'journal-equipment',
-        ),
-      ],
+                : null,
+            key: 'journal-clipboard',
+          ),
+          _railButton(
+            Icons.directions_car,
+            'Vehicles',
+            console.navigation?.section == 'vehicles',
+            controller.canNavigate && !undercover
+                ? () => _openManagementSection('v')
+                : null,
+            key: 'journal-vehicles',
+          ),
+          _railButton(
+            Icons.inventory_2,
+            'Equipment',
+            console.navigation?.section == 'equipment',
+            controller.canNavigate ? () => _openManagementSection('e') : null,
+            key: 'journal-equipment',
+          ),
+        ],
+      ),
     ),
   );
 
@@ -1585,104 +1781,112 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     VoidCallback? onTap, {
     required String key,
     String? semanticLabel,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: 5),
-    child: Tooltip(
+  }) {
+    final large = widget.textScale > 1.1;
+    final showIcon = !_compact && !large;
+    final orderGroup = key.startsWith('journal-order-group:');
+    final primary = key == 'journal-orders' && onTap != null && !selected;
+    final background = selected
+        ? JournalPalette.binding
+        : primary
+        ? JournalPalette.ink
+        : Colors.transparent;
+    final foreground = selected || primary
+        ? JournalPalette.card
+        : onTap == null
+        ? JournalPalette.muted
+        : JournalPalette.ink;
+    return Tooltip(
       message: semanticLabel ?? label,
       child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: journalTabDecoration(
+        color: background,
+        child: InkWell(
+          key: ValueKey(key),
+          onTap: onTap,
+          focusColor: selected || primary
+              ? Colors.white.withValues(alpha: .25)
+              : JournalPalette.selected,
+          hoverColor: selected || primary
+              ? Colors.white.withValues(alpha: .15)
+              : JournalPalette.card,
+          child: Semantics(
+            button: true,
             selected: selected,
-            enabled: onTap != null,
-          ),
-          child: InkWell(
-            key: ValueKey(key),
-            onTap: onTap,
-            child: Semantics(
-              button: true,
-              selected: selected,
-              excludeSemantics: true,
-              label: semanticLabel ?? label,
-              child: _compact || widget.textScale > 1.1
-                  ? Container(
-                      alignment: Alignment.center,
-                      constraints: const BoxConstraints(minHeight: 44),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 3,
-                        vertical: 8,
-                      ),
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        softWrap: true,
-                        style: JournalPalette.small.copyWith(
-                          fontSize: 10,
-                          height: 1.15,
-                          color: onTap == null
-                              ? JournalPalette.muted
-                              : JournalPalette.ink,
-                        ),
-                      ),
-                    )
-                  : SizedBox(
-                      height:
-                          32 +
-                          MediaQuery.textScalerOf(context).scale(
-                            key == 'journal-pool' || key == 'journal-clipboard'
-                                ? 24
-                                : 12,
-                          ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 2,
-                          vertical: 4,
-                        ),
-                        child: Column(
-                          children: [
-                            SizedBox.square(
-                              dimension: 24,
-                              child: Center(
-                                child: key.startsWith('journal-order-group:')
-                                    ? JournalIllustratedIcon(
-                                        icon:
-                                            JournalIcon.values[8 +
-                                                int.parse(key.split(':').last)],
-                                        size: 24,
-                                      )
-                                    : Icon(
-                                        icon,
-                                        size: 24,
-                                        color: onTap == null
-                                            ? JournalPalette.muted
-                                            : JournalPalette.brassDark,
-                                      ),
-                              ),
-                            ),
-                            Text(
-                              label,
-                              maxLines:
-                                  key == 'journal-pool' ||
-                                      key == 'journal-clipboard'
-                                  ? 2
-                                  : 1,
-                              textAlign: TextAlign.center,
-                              overflow: TextOverflow.ellipsis,
-                              style: JournalPalette.small.copyWith(
-                                fontSize: 10,
-                                height: 1.15,
-                              ),
-                            ),
-                          ],
-                        ),
+            excludeSemantics: true,
+            label: semanticLabel ?? label,
+            child: Container(
+              alignment: Alignment.center,
+              constraints: const BoxConstraints(minHeight: 44),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: JournalPalette.rule)),
+              ),
+              padding: EdgeInsets.symmetric(
+                horizontal: 2,
+                vertical: showIcon ? 6 : 8,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (showIcon) ...[
+                    Icon(icon, size: orderGroup ? 17 : 21, color: foreground),
+                    const SizedBox(height: 3),
+                  ],
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: JournalPalette.small.copyWith(
+                        fontSize: large ? 11 : 12,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                        color: foreground,
                       ),
                     ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  VoidCallback? get _selectedTaskCommand {
+    final actor = person;
+    final source = controller.headquartersAction('a');
+    if (!_normalHeadquarters ||
+        actor == null ||
+        source?.enabled != true ||
+        !personnelAvailableForOrders(actor) ||
+        actor.sleeperAgent ||
+        (actor.squad != null &&
+            actor.squad!.activity.type != ActivityType.none)) {
+      return null;
+    }
+    final revision = console.revision.value;
+    return () {
+      if (mounted &&
+          _normalHeadquarters &&
+          identical(actor, person) &&
+          revision == console.revision.value &&
+          identical(source, controller.headquartersAction('a'))) {
+        unawaited(_openOrders());
+      }
+    };
+  }
+
+  Future<void> _openOrders() async {
+    if (person == null || !controller.canNavigate) return;
+    widget.onCloseInspection?.call();
+    setState(() {
+      _orders = true;
+      _pool = false;
+      _showReports = false;
+    });
+    await _openGroup(_orderBrowser.group, categoryId: _orderBrowser.categoryId);
+  }
 
   Future<void> _openGroup(int group, {String? categoryId}) async {
     _orderBrowser.settleTaskScroll();
@@ -1757,13 +1961,17 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     }
   }
 
-  Widget _crewPaper() => OrganisationCrewRosterView(
-    title: undercover
+  Widget _crewPaper({required bool solo}) => OrganisationCrewRosterView(
+    title: solo
+        ? 'Today’s assignment'
+        : undercover
         ? 'Undercover agents · ${members.length}'
         : _individualOrderActor != null
         ? 'Individual assignment'
         : 'Crew · ${members.length}/6',
-    rows: [for (final member in members) _memberView(member)],
+    rows: [for (final member in members) _memberView(member, solo: solo)],
+    onChooseTask: _hasJob ? null : _selectedTaskCommand,
+    taskActor: solo ? null : person?.name,
     showReorder:
         !undercover &&
         !allocating &&
@@ -1791,11 +1999,13 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     onTransfer: (personId) => unawaited(controller.assignPerson(personId)),
     hint: _hasJob
         ? null
+        : solo
+        ? (_showGuidance ? 'Use Wait a day to carry out your plan.' : null)
         : allocating
-        ? 'Drag crew between these pages, or use Add / Remove.'
+        ? 'Drag a name across, or use the arrows to move people.'
         : _showSquadNumberKeys
         ? '1–6: select · repeat: profile · 0: clear'
-        : 'Select a name to inspect. Crew pool changes the team.',
+        : 'Select a name to inspect. Use Assign to squads to change the team.',
   );
 
   bool get _showSquadNumberKeys =>
@@ -1845,7 +2055,10 @@ class OrganisationJournalState extends State<OrganisationJournal> {
         : ''}';
   }
 
-  OrganisationCrewMemberView _memberView(Creature member) {
+  OrganisationCrewMemberView _memberView(
+    Creature member, {
+    required bool solo,
+  }) {
     final squadIndex = game.squad.indexOf(member);
     final numberKey = _showSquadNumberKeys && squadIndex >= 0
         ? '${squadIndex + 1}'
@@ -1910,6 +2123,14 @@ class OrganisationJournalState extends State<OrganisationJournal> {
         injury: injury,
       ),
       showingOrders: showingOrders,
+      solo: solo,
+      portrait:
+          _compact ||
+              members.length == 1 ||
+              widget.textScale > 1.1 ||
+              MediaQuery.sizeOf(context).width < 1150
+          ? null
+          : CrewPortrait(person: member, size: 42),
       stacked: stacked,
       allocating: allocating,
       juiceBadge: JuiceBadge(person: member, compact: true, showHelp: false),
@@ -2139,6 +2360,7 @@ class OrganisationJournalState extends State<OrganisationJournal> {
             : null,
       ),
       scrollHeading: scrollHeading,
+      onEdit: _selectedTaskCommand,
       onDetails: () =>
           _showOrderMechanics(help, revision: revision, actorId: actor?.id),
       showConfirm: prepared || planning,
@@ -2654,6 +2876,13 @@ class OrganisationJournalState extends State<OrganisationJournal> {
   Widget _reportsContext(bool narrow) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      DayReportStrip(
+        history: controller.dayHistory,
+        archive: true,
+        onPlan: controller.canNavigate && !_hasUnconfirmedDraft
+            ? _openDailyPlan
+            : null,
+      ),
       Text(
         'Current orders · ${squad?.name ?? 'Organisation'}',
         style: JournalPalette.heading,

@@ -194,7 +194,6 @@ class DirectContent extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: _card,
                   border: Border.all(color: _rule),
-                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,9 +621,8 @@ class DirectContent extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final minWidth = journalPage
-            ? MediaQuery.textScalerOf(
-                context,
-              ).scale(columns.length >= 6 ? 800 : 640)
+            ? MediaQuery.textScalerOf(context)
+                  .scale(columns.length >= 6 ? 800 : 640)
             : 680;
         if (constraints.maxWidth < minWidth) {
           return Column(
@@ -651,7 +649,6 @@ class DirectContent extends StatelessWidget {
             border: journalPage
                 ? const Border(bottom: BorderSide(color: _rule))
                 : Border.all(color: _rule),
-            borderRadius: journalPage ? null : BorderRadius.circular(8),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -775,8 +772,10 @@ class DirectContent extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: _teal.withValues(alpha: .075),
-              borderRadius: BorderRadius.circular(5),
+              color: JournalPalette.inset,
+              border: const Border(
+                left: BorderSide(color: JournalPalette.binding, width: 3),
+              ),
             ),
             child: Text.rich(
               TextSpan(children: spans),
@@ -1018,7 +1017,9 @@ class DirectContent extends StatelessWidget {
         )) {
       return _assignmentChoices(context, frame, actions);
     }
-    if (start >= 22) {
+    // Footer commands on the organisation page share lines with page
+    // controls. Their x positions are spacing, not independent table columns.
+    if (start >= 22 || console.screen == 'organisation' && start >= 21) {
       return Wrap(
         spacing: 10,
         runSpacing: 10,
@@ -1534,9 +1535,7 @@ class DirectContent extends StatelessWidget {
                       journalPage ? 44 : 60,
                       journalPage ? 44 : 60,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(journalPage ? 2 : 12),
-                    ),
+                    shape: const RoundedRectangleBorder(),
                   ),
                   child: CrewPortrait(
                     person: person,
@@ -1607,13 +1606,6 @@ class DirectContent extends StatelessWidget {
                     ? JournalPalette.selected
                     : _card,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    journalPage
-                        ? 2
-                        : border
-                        ? 7
-                        : 0,
-                  ),
                   side: border
                       ? BorderSide(
                           color: selected ? _teal : _rule,
@@ -1674,9 +1666,9 @@ class DirectContent extends StatelessWidget {
             RegExp(r'[—═─━]{3,}'),
             (match) => ' ' * match.group(0)!.length,
           );
-      final fragments = RegExp(
-        r'\S(?:.*?\S)?(?=\s{2,}|\s*$)',
-      ).allMatches(clean).toList();
+      final fragments = RegExp(r'\S(?:.*?\S)?(?=\s{2,}|\s*$)')
+          .allMatches(clean)
+          .toList();
       if (fragments.isEmpty) continue;
       lines.add(
         Padding(
@@ -1742,9 +1734,9 @@ class _ContentFrame {
         final start = action.x.clamp(0, characters.length);
         final end = (action.x + action.width).clamp(start, characters.length);
         if (characters.sublist(start, end).join() !=
-            stripConsoleColors(
-              action.label,
-            ).characters.take(end - start).toString()) {
+            stripConsoleColors(action.label).characters
+                .take(end - start)
+                .toString()) {
           continue;
         }
         characters.fillRange(start, end, ' ');
@@ -1880,24 +1872,25 @@ class _ContentFrame {
   List<_Detail> details(ConsoleAction action, int left, int right, int endY) {
     final details = <_Detail>[];
     for (var y = action.y; y < endY && y < rows.length; y++) {
-      final ranges = <(int, int)>[];
-      if (y == action.y) {
-        if (action.x > left) ranges.add((left, action.x));
-        if (action.x + action.width < right) {
-          ranges.add((action.x + action.width, right));
-        }
-      } else {
-        ranges.add((left, right));
-      }
-      for (final (start, end) in ranges) {
+      // A wide inline command can cross a neighbour's column, even when
+      // its shortcut starts outside that column. Keep the unclaimed values
+      // around it, never pieces of its label.
+      void addDetail(int start, int end) {
+        if (end <= start) return;
         final text = slice(y, start, end).trim();
-        // Commas between inline commands separate the classic console options.
-        // They are not descriptions for the journal's individual action cards.
-        if (y == action.y && text == ',') continue;
+        if (y == action.y && (text == ',' || text == '/')) return;
         if (text.isNotEmpty && !RegExp(r'^[—═─━=\s]+$').hasMatch(text)) {
           details.add(_Detail(text, spans(y, start, end, trim: true)));
         }
       }
+
+      var cursor = left;
+      for (final command in at(y).where(embedded)) {
+        if (command.x >= right) break;
+        addDetail(cursor, command.x);
+        cursor = math.max(cursor, command.x + command.width);
+      }
+      addDetail(cursor, right);
     }
     return details;
   }
@@ -1938,12 +1931,15 @@ bool _isActivityCategory(ConsoleAction action) => const {
   'sleeper-category-selected',
 }.contains(action.entityType);
 
-String _sentenceCase(String text) => text.isEmpty
-    ? text
-    : text[0].toUpperCase() + text.substring(1).toLowerCase();
-bool _isKeyboardNote(String text) => RegExp(
-  r'^(Press |Capitalize |Any [Oo]ther [Kk]ey|[Ww],\s*[Aa],)',
-).hasMatch(text);
+String _sentenceCase(String text) => switch (text) {
+  'LCS LEADER' => 'LCS leader',
+  'IN GAME DATE' => 'Game date',
+  '' => text,
+  _ => text[0].toUpperCase() + text.substring(1).toLowerCase(),
+};
+bool _isKeyboardNote(String text) =>
+    RegExp(r'^(Press |Capitalize |Any [Oo]ther [Kk]ey|[Ww],\s*[Aa],)')
+        .hasMatch(text);
 Color _readableColor(Color color) {
   if (color == legacy.red || color == legacy.darkRed) return _red;
   if (color == legacy.orange ||

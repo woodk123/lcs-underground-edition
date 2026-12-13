@@ -41,9 +41,12 @@ class JournalAgendaView extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${frame.pageTitle} · Page ${frame.page + 1} of ${frame.pageCount}',
-              style: JournalPalette.body,
+              style: JournalPalette.body.copyWith(
+                fontWeight: FontWeight.w700,
+                color: JournalPalette.binding,
+              ),
             ),
-            const Divider(height: 18, color: JournalPalette.brassDark),
+            const Divider(height: 18, thickness: 2, color: JournalPalette.ink),
             Expanded(
               child: Scrollbar(
                 child: SingleChildScrollView(
@@ -498,9 +501,9 @@ class JournalAgendaView extends StatelessWidget {
     if (action.key == interfacePgUp) return 'Previous page';
     if (action.key == interfacePgDown) return 'Next page';
     if (action.key == 'Enter') return 'Back';
-    final text = stripConsoleColors(
-      action.label,
-    ).replaceFirst(RegExp(r'^\s*[A-Za-z0-9?]+\s*[-–:]\s*'), '').trim();
+    final text = stripConsoleColors(action.label)
+        .replaceFirst(RegExp(r'^\s*[A-Za-z0-9?]+\s*[-–:]\s*'), '')
+        .trim();
     return text;
   }
 

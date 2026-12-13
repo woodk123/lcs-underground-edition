@@ -10,6 +10,7 @@ import 'package:lcs_new_age/engine/organisation_context.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart' as game;
 import 'package:lcs_new_age/gamestate/squad.dart';
+import 'package:lcs_new_age/modern/day_report.dart';
 import 'package:lcs_new_age/modern/monthly_ledger_history.dart';
 import 'package:lcs_new_age/modern/network_reviews.dart';
 import 'package:lcs_new_age/modern/organisation_reviews.dart';
@@ -29,6 +30,7 @@ class OrganisationController extends ChangeNotifier {
   }
 
   final Console console;
+  final DayHistory dayHistory = DayHistory();
   final NetworkReviewStore networkReviews = NetworkReviewStore();
   final OrganisationReviewStore organisationReviews = OrganisationReviewStore();
   final MonthlyLedgerHistoryStore monthlyLedgerHistory =
@@ -755,6 +757,7 @@ class OrganisationController extends ChangeNotifier {
   }
 
   void _frameChanged() {
+    if (console.screen == 'title') dayHistory.reset();
     unawaited(
       monthlyLedgerHistory.observe(
         game.gameState.uniqueGameId,
@@ -768,6 +771,7 @@ class OrganisationController extends ChangeNotifier {
         !console.textInput &&
         console.eventMessage == null &&
         game.mode == GameMode.base) {
+      dayHistory.observeHeadquarters();
       unawaited(
         organisationReviews.observe(
           game.gameState.uniqueGameId,

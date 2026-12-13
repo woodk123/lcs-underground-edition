@@ -181,14 +181,11 @@ class _CrewInjuryPanelState extends State<CrewInjuryPanel> {
           ],
         ),
         const SizedBox(height: 14),
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
           children: [
-            const Expanded(
-              child: Text(
-                'Blood',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
+            const Text('Blood', style: TextStyle(fontWeight: FontWeight.w700)),
             Text(
               '${person.blood} / ${person.maxBlood}',
               key: const ValueKey('crew-dossier-blood'),

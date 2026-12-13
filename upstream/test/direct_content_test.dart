@@ -186,6 +186,29 @@ void main() {
     expect(await flow, engine.Key.f);
   });
 
+  testWidgets('adjacent commands never become fragments under another choice', (
+    tester,
+  ) async {
+    engine.addOptionText(5, 0, 'a', 'A - Assemble a New Squad.');
+    engine.addOptionText(5, 27, 't', 'T - Assign New Bases to the Squadless.');
+    engine.addOptionText(6, 0, '[', '[ - Previous Page');
+    engine.addOptionText(6, 20, ']', '] - Next Page');
+    engine.addOptionText(6, 40, 'u', 'U - Promote Liberals.');
+    final reader = engine.getKey();
+    await mountContent(tester, const Size(1280, 720), reader.then((_) {}));
+    for (final command in engine.console.actions) {
+      final content = find.descendant(
+        of: contentAction(command),
+        matching: find.byType(Text),
+      );
+      // One shortcut, one full title and no stray text from another column.
+      expect(content, findsNWidgets(2), reason: command.label);
+    }
+    await tester.tap(find.text('Next Page'));
+    await tester.pump();
+    expect(await reader, ']'.codeUnitAt(0));
+  });
+
   for (final size in [const Size(1280, 800), const Size(1024, 720)]) {
     final viewport = '${size.width.toInt()}x${size.height.toInt()}';
     testWidgets(
@@ -224,11 +247,11 @@ void main() {
         expect(words, contains('Laying Low'));
         final fonts = children.evaluate().map((element) {
           final text = element.widget as Text;
-          return DefaultTextStyle.of(
-            element,
-          ).style.merge(text.style).fontFamily;
+          return DefaultTextStyle.of(element).style
+              .merge(text.style)
+              .fontFamily;
         }).toSet();
-        expect(fonts, contains('JournalSerif'));
+        expect(fonts, contains('ModernSans'));
         expect(fonts, isNot(contains('SourceCodePro')));
         expect(find.byType(SelectableText), findsNothing);
         expect(tester.takeException(), isNull);

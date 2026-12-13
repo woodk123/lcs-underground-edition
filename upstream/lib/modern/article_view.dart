@@ -58,14 +58,19 @@ class ArticleView extends StatelessWidget {
                         Text(
                           article.publisher,
                           key: const ValueKey('article-publisher'),
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: narrow ? 24 : 29,
+                            fontFamily: JournalPalette.serif,
+                            fontSize: narrow ? 27 : 36,
                             fontWeight: FontWeight.w800,
                             height: 1.25,
                             letterSpacing: -.5,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
+                        const Divider(height: 3, thickness: 3, color: _ink),
+                        const Divider(height: 6, thickness: 1, color: _ink),
+                        const SizedBox(height: 6),
                       ],
                       Wrap(
                         spacing: 18,
@@ -92,9 +97,9 @@ class ArticleView extends StatelessWidget {
                             ),
                         ],
                       ),
+                      const SizedBox(height: 7),
+                      const Divider(height: 1, thickness: 1, color: _ink),
                       const SizedBox(height: 18),
-                      const Divider(height: 1, thickness: 2, color: _ink),
-                      const SizedBox(height: 28),
                       if (article.title.isNotEmpty) ...[
                         Semantics(
                           header: true,
@@ -102,10 +107,10 @@ class ArticleView extends StatelessWidget {
                             article.title,
                             key: const ValueKey('article-headline'),
                             style: TextStyle(
-                              fontSize: narrow ? 28 : 36,
-                              fontWeight: FontWeight.w700,
-                              height: 1.2,
-                              letterSpacing: -.8,
+                              fontFamily: JournalPalette.display,
+                              fontFamilyFallback: [JournalPalette.sans],
+                              fontSize: narrow ? 34 : 48,
+                              height: 1.18,
                             ),
                           ),
                         ),
@@ -116,6 +121,8 @@ class ArticleView extends StatelessWidget {
                         key: const ValueKey('article-body'),
                         semanticsLabel: article.body,
                         style: JournalPalette.body.copyWith(
+                          fontFamily: JournalPalette.serif,
+                          fontFamilyFallback: const [JournalPalette.sans],
                           fontSize: 17,
                           height: compact ? 1.5 : 1.7,
                         ),
@@ -134,11 +141,6 @@ class ArticleView extends StatelessWidget {
                               height: 1.35,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 7),
-                        const Text(
-                          'Changes recorded for this story.',
-                          style: TextStyle(fontSize: 13, color: _muted),
                         ),
                         const SizedBox(height: 16),
                         _effects(),
@@ -214,9 +216,7 @@ class _Effect extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.all(compact ? 8 : 15),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: .055),
-              border: Border.all(color: color.withValues(alpha: .18)),
-              borderRadius: BorderRadius.circular(3),
+              border: Border(top: BorderSide(color: color, width: 2)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

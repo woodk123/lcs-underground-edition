@@ -58,7 +58,8 @@ class OrganisationCrewPoolView extends StatelessWidget {
       builder: (context, incoming, rejected) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Assign to squads', style: JournalPalette.heading),
+          const Text('Assign to squads', style: JournalPalette.title),
+          const Divider(height: 8, thickness: 2, color: JournalPalette.ink),
           DropdownButton<Skill>(
             value: sortSkill,
             isExpanded: true,
@@ -81,7 +82,7 @@ class OrganisationCrewPoolView extends StatelessWidget {
             },
           ),
           Text(
-            incoming.isNotEmpty ? 'Drop to remove from this squad' : 'Select a portrait to inspect; add with the arrow or drag onto the left page.',
+            incoming.isNotEmpty ? 'Drop to remove from this squad' : 'Select a name for details. Use the arrow or drag them onto the squad.',
             style: JournalPalette.small,
           ),
           const SizedBox(height: 7),
@@ -174,10 +175,20 @@ class OrganisationCrewPoolView extends StatelessWidget {
     final row = Material(
       color: Colors.transparent,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 5),
-        padding: const EdgeInsets.all(5),
-        decoration: journalTabDecoration(
-          selected: selectedPersonId == candidate.id,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+        decoration: BoxDecoration(
+          color: selectedPersonId == candidate.id
+              ? JournalPalette.selected.withValues(alpha: .56)
+              : null,
+          border: Border(
+            left: BorderSide(
+              width: 4,
+              color: selectedPersonId == candidate.id
+                  ? JournalPalette.binding
+                  : Colors.transparent,
+            ),
+            bottom: const BorderSide(color: JournalPalette.rule),
+          ),
         ),
         child: Row(
           children: [
@@ -201,7 +212,7 @@ class OrganisationCrewPoolView extends StatelessWidget {
                   excludeSemantics: true,
                   child: Row(
                     children: [
-                      CrewPortrait(person: candidate, size: 46),
+                      CrewPortrait(person: candidate, size: 58),
                       const SizedBox(width: 7),
                       Expanded(
                         child: Column(
@@ -211,8 +222,8 @@ class OrganisationCrewPoolView extends StatelessWidget {
                               candidate.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: JournalPalette.body.copyWith(
-                                fontWeight: FontWeight.w700,
+                              style: JournalPalette.heading.copyWith(
+                                fontSize: 16,
                               ),
                             ),
                             Text(

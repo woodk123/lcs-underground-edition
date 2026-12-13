@@ -9,6 +9,7 @@ import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/creature/portrait.dart';
 import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/engine/title_menu_context.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/time.dart';
 import 'package:lcs_new_age/items/clothing.dart';
@@ -303,6 +304,23 @@ Future<bool> loadGameMenu() async {
       },
       footerPrompt:
           "Plus &B+&w to Import a save.  &BEnter&w to return to main menu.",
+      onAwait: (page, pageCount) {
+        // The original reader already accepts +. Keep the visible hint in
+        // Classic and expose the same command alongside the other controls.
+        final cursor = (console.y, console.x);
+        move(22, 5);
+        console.addAction('+', 'Import a Save');
+        move(cursor.$1, cursor.$2);
+        describeTitleMenu(
+          console,
+          TitleMenuFrame(
+            TitleMenu.saves,
+            'Saved campaigns',
+            console.actions,
+            caption: pageCount > 1 ? 'Page ${page + 1} of $pageCount' : null,
+          ),
+        );
+      },
       lineBuilder: (y, key, index) {
         final SaveFile saveFile = saveFiles[index];
         if (saveFile.gameState == null) {
@@ -377,12 +395,22 @@ Future<bool> loadGameMenu() async {
   }
 }
 
+String _campaignCaption(SaveFile save) {
+  final state = save.gameState;
+  if (state == null) return 'Unavailable campaign · ${save.gameId}';
+  final date = state.date;
+  return '${_nameOfFounder(state)} · ${getMonthShort(date.month)} '
+      '${date.day}, ${date.year}';
+}
+
 Future<bool> loadGame(SaveFile selectedSave) async {
   bool broken = selectedSave.gameState == null;
   String brokenText = broken ? "Unavailable " : "";
   erase();
   int y = 3;
-  if (!broken && compareVersionStrings(selectedSave.version, "1.2.0") < 0) {
+  final outdated =
+      !broken && compareVersionStrings(selectedSave.version, "1.2.0") < 0;
+  if (outdated) {
     brokenText = "Outdated (${selectedSave.version}) ";
     setColor(orange);
     mvaddstr(
@@ -403,7 +431,8 @@ Future<bool> loadGame(SaveFile selectedSave) async {
     );
     y++;
   }
-  mvaddstrc(1, 1, lightGray, "Manage ${brokenText}Saved Game");
+  final heading = "Manage ${brokenText}Saved Game";
+  mvaddstrc(1, 1, lightGray, heading);
   addOptionText(
     y++,
     1,
@@ -412,8 +441,21 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   );
   addOptionText(y++, 1, "D", "D - Delete Save");
   addOptionText(y++, 1, "E", "E - Export Save File");
-  mvaddstr(++y, 1, "Press the key for the action you want to take.");
+  addBackButton(y: ++y, x: 1, text: 'Enter - Back to saved campaigns');
   while (true) {
+    describeTitleMenu(
+      console,
+      TitleMenuFrame(
+        TitleMenu.manageSave,
+        heading,
+        console.actions,
+        caption: _campaignCaption(selectedSave),
+        warning: outdated
+            ? 'Loading this older save may rename or replace weapons. '
+                  'Clips become individual rounds and Black Bloc Armor becomes a Black Bloc Outfit.'
+            : null,
+      ),
+    );
     int c = await getKey();
     if (c == Key.l) {
       return await loadGameFromSave(selectedSave);
@@ -448,6 +490,16 @@ Future<void> deleteSave(SaveFile selectedSave) async {
   addOptionText(5, 1, "Y", "Y - Yes, delete the save.");
   addOptionText(6, 1, "N", "N - No, do not delete the save.");
   while (true) {
+    describeTitleMenu(
+      console,
+      TitleMenuFrame(
+        TitleMenu.deleteSave,
+        'Delete saved game?',
+        console.actions,
+        caption: _campaignCaption(selectedSave),
+        warning: 'This permanently removes the saved campaign.',
+      ),
+    );
     int c = await getKey();
     if (c == Key.y) {
       await deleteSaveGameId(selectedSave.gameId);

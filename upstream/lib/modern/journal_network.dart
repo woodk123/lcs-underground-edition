@@ -314,31 +314,49 @@ class JournalNetworkViewState extends State<JournalNetworkView> {
     padding: const EdgeInsets.all(22),
     child: Center(
       child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/modern/journal_network_empty_v1.webp',
-              width: _compact ? 160 : 250,
-              height: _compact ? 100 : 165,
-              excludeFromSemantics: true,
-            ),
-            const SizedBox(height: 12),
-            const Text('Undercover network', style: JournalPalette.title),
-            const SizedBox(height: 9),
-            const Text('No sleeper agents yet.', style: JournalPalette.heading),
-            const SizedBox(height: 8),
-            if (_showGuidance)
-              const SizedBox(
-                width: 520,
-                child: Text(
-                  'When a recruit stays at their workplace as a sleeper, they appear here. '
-                  'Choose a monthly standing order or keep them laying low to build infiltration.',
-                  textAlign: TextAlign.center,
-                  style: JournalPalette.body,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: _compact ? 560 : 760),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Divider(height: 4, thickness: 4, color: JournalPalette.ink),
+              const SizedBox(height: 10),
+              Text(
+                'Undercover network',
+                style: JournalPalette.title.copyWith(
+                  fontSize: _compact ? 28 : 40,
                 ),
               ),
-          ],
+              const SizedBox(height: 12),
+              AspectRatio(
+                aspectRatio: 2.4,
+                child: Image.asset(
+                  'assets/modern/press_network.webp',
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'No sleeper agents yet.',
+                style: JournalPalette.heading,
+              ),
+              if (_showGuidance) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Keep a recruit at their workplace as a sleeper to add them here. '
+                  'Give them a monthly standing order or choose Lay Low to build infiltration.',
+                  style: JournalPalette.body.copyWith(fontSize: 16),
+                ),
+              ],
+              const Divider(
+                height: 28,
+                thickness: 1,
+                color: JournalPalette.ink,
+              ),
+            ],
+          ),
         ),
       ),
     ),

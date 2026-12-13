@@ -1,8 +1,14 @@
 # LCS: New Age — The Underground Edition
 
-A work-in-progress fork of [Liberal Crime Squad: New Age](https://github.com/ashley-s-fox/lcs-new-age), with an interface inspired by the old organiser in **Gangsters: Organized Crime**. Paper and leather, painted portraits, crew dossiers, city maps and job cards—with the New Age game underneath.
+Run a political movement in [Liberal Crime Squad: New Age](https://github.com/ashley-s-fox/lcs-new-age). Recruit a crew, assign daily work, and see how the press covers the fallout. This fork gives the game the look of an [underground newspaper](docs/DESIGN.md).
 
-## Screenshots
+## Your first day
+
+Open **Daily plan** at headquarters. People laying low appear first. Choose **Assign order**, pick a task and confirm it. You can also leave someone resting. Review a planned visit before advancing, since a squad order takes priority over individual work.
+
+**Wait a day** or **Carry out your plans** moves time forward. When you return, open **Day report** to see where the money went, who joined and what skills improved. **Reports** keeps the latest report until you leave the campaign. **F1** opens the field guide.
+
+## Earlier screenshots
 
 *A police-station firefight: follow the squad's attacks and the consequences in the field journal.*
 
@@ -12,7 +18,7 @@ A work-in-progress fork of [Liberal Crime Squad: New Age](https://github.com/ash
 
 ![An injury dossier with a painted portrait, anatomical chart, low blood warning and collapsed-lung details](docs/screenshots/injury-dossier.png)
 
-Screenshots are captured in-game using disposable review campaigns; the injury example uses prepared wounds.
+These captures show the earlier journal design in disposable campaigns. The injury example uses prepared wounds.
 
 ## Why this exists
 
@@ -22,12 +28,12 @@ The game always reminded me a little of Gangsters: Organized Crime, so I started
 
 ## What's changed
 
-- A paper-and-leather journal for managing your organisation, crew and orders, keeping your place when you switch people.
+- A campaign desk that keeps your place as you switch between people, orders and reports.
 - Painted portraits, crew dossiers, city maps and job cards explaining assignments.
 - Choose your founder’s portrait; characters keep their faces across saves, with supported injuries and equipment reflected visually.
 - Bug fixes along the way, including crafting consuming cloth when you couldn't afford the job, and fixes to save importing and recovery.
 
-The interface and artwork are being developed with AI assistance; the paintings and portraits are AI-generated. The project builds on Ashley S. Fox's New Age and the work of the wider LCS community.
+The interface and artwork are being developed with AI assistance; the cover illustration, paintings and portraits are AI-generated. The project builds on Ashley S. Fox's New Age and the work of the wider LCS community.
 
 ## Playing
 

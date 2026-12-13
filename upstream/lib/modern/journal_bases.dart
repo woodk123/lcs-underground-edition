@@ -14,6 +14,7 @@ import 'package:lcs_new_age/modern/base_management_controller.dart';
 import 'package:lcs_new_age/modern/base_rent_summary.dart';
 import 'package:lcs_new_age/modern/journal_preferences.dart';
 import 'package:lcs_new_age/modern/journal_shortcuts.dart';
+import 'package:lcs_new_age/modern/journal_site_art.dart';
 import 'package:lcs_new_age/modern/journal_theme.dart';
 import 'package:lcs_new_age/modern/organisation_controller.dart';
 
@@ -354,8 +355,35 @@ class JournalBasesViewState extends State<JournalBasesView> {
           const SizedBox(height: 20),
         ],
         if (site != null) ...[
-          Text(site.getName(includeCity: true), style: JournalPalette.title),
-          Text(site.type.name, style: JournalPalette.small),
+          Row(
+            children: [
+              SizedBox.square(
+                dimension: _compact ? 58 : 84,
+                child: JournalSiteArtwork(siteType: EnumName(site.type).name),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      site.type.name,
+                      style: JournalPalette.small.copyWith(
+                        color: JournalPalette.binding,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      site.getName(includeCity: true),
+                      style: JournalPalette.title.copyWith(
+                        fontSize: _compact ? 24 : 30,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           if (isAvailableShelter(site))
             _note(
               'Available shelter — not currently in use. '
@@ -559,33 +587,36 @@ class JournalBasesViewState extends State<JournalBasesView> {
     );
   }
 
-  Widget _stores(
-    Site site,
-  ) => _card('Stored here · ${site.loot.length} stacks', Icons.inventory_2_outlined, [
-    const Text(
-      'These items belong to this location. Equip a squad at the same location, or use Move equipment between bases.',
-      style: JournalPalette.small,
-    ),
-    const SizedBox(height: 8),
-    const Text(
-      'To sell loot, send a squad whose leader is based here to visit the Pawn Shop. Choose Sell something, then Pawn all Loot or Pawn Selectively. The shop sells directly from the leader’s home-base storage; you do not need to equip or carry the items.',
-      style: JournalPalette.small,
-    ),
-    if (site.siege.underSiege)
-      _note(
-        'Stored equipment at this base cannot be transferred during a siege.',
-        danger: true,
+  Widget _stores(Site site) => _card(
+    'Stored here · ${site.loot.length} stacks',
+    Icons.inventory_2_outlined,
+    [
+      const Text(
+        'These items belong to this location. Equip a squad at the same location, or use Move equipment between bases.',
+        style: JournalPalette.small,
       ),
-    const SizedBox(height: 8),
-    if (site.loot.isEmpty) const Text('No equipment is stored here.'),
-    for (final item in site.loot)
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Text(
-          '${item.equipTitle()}${item.stackSize > 1 ? ' ×${item.stackSize}' : ''}',
+      const SizedBox(height: 8),
+      const Text(
+        'To sell loot, send a squad whose leader is based here to visit the Pawn Shop. Choose Sell something, then Pawn all Loot or Pawn Selectively. The shop sells directly from the leader’s home-base storage; you do not need to equip or carry the items.',
+        style: JournalPalette.small,
+      ),
+      if (site.siege.underSiege)
+        _note(
+          'Stored equipment at this base cannot be transferred during a siege.',
+          danger: true,
         ),
-      ),
-  ], illustration: JournalIcon.stores);
+      const SizedBox(height: 8),
+      if (site.loot.isEmpty) const Text('No equipment is stored here.'),
+      for (final item in site.loot)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            '${item.equipTitle()}${item.stackSize > 1 ? ' ×${item.stackSize}' : ''}',
+          ),
+        ),
+    ],
+    illustration: JournalIcon.stores,
+  );
 
   Widget _investmentPanel(Site site) {
     final purchase = _validPurchase ? _purchase : null;
@@ -905,11 +936,8 @@ class JournalBasesViewState extends State<JournalBasesView> {
     List<Widget> children, {
     JournalIcon? illustration,
   }) => Material(
-    color: JournalPalette.card,
-    shape: RoundedRectangleBorder(
-      side: const BorderSide(color: JournalPalette.rule),
-      borderRadius: BorderRadius.circular(3),
-    ),
+    color: Colors.transparent,
+    shape: const Border(top: BorderSide(color: JournalPalette.ink, width: 2)),
     child: Padding(
       padding: EdgeInsets.all(_compact ? 9 : 14),
       child: Column(
@@ -923,7 +951,7 @@ class JournalBasesViewState extends State<JournalBasesView> {
                   size: _compact ? 26 : 36,
                 )
               else
-                Icon(icon, color: JournalPalette.brassDark, size: 23),
+                Icon(icon, color: JournalPalette.binding, size: 23),
               const SizedBox(width: 8),
               Expanded(child: Text(title, style: JournalPalette.heading)),
             ],

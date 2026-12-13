@@ -100,7 +100,7 @@ void main() {
       await tabTo(tester, find.text('How to play'));
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(find.text('A small movement. A long game.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('field-guide-title')), findsOneWidget);
       expect(received, isNull);
       await tester.tap(find.text('Back to the game'));
       await tester.pumpAndSettle();

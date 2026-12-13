@@ -44,7 +44,7 @@ class OrganisationOrderWorkspace extends StatelessWidget {
             child: Text(
               heading,
               key: const ValueKey('journal-orders-heading'),
-              style: JournalPalette.heading,
+              style: JournalPalette.title,
             ),
           ),
           if (onToggleMap != null)
@@ -69,17 +69,22 @@ class OrganisationOrderWorkspace extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Divider(
+                    height: 6,
+                    thickness: 2,
+                    color: JournalPalette.ink,
+                  ),
                   const Padding(
-                    padding: EdgeInsets.only(top: 3, bottom: 6),
+                    padding: EdgeInsets.only(top: 4, bottom: 9),
                     child: Text(
-                      'Click: prepare, then confirm · Task key: assign immediately',
+                      'Click a task to review it first. Its shortcut assigns it immediately.',
                       key: ValueKey('journal-orders-keyboard-help'),
                       style: JournalPalette.small,
                     ),
                   ),
                   ?search,
                   if (categories.length > 1)
-                    Wrap(spacing: 4, runSpacing: 3, children: categories),
+                    Wrap(spacing: 5, runSpacing: 4, children: categories),
                   if (categories.length > 1) const SizedBox(height: 6),
                   Expanded(
                     child: tasks.isNotEmpty || leadingTask != null
@@ -134,14 +139,20 @@ class OrganisationOrderCategoryView extends StatelessWidget {
     style: OutlinedButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       minimumSize: const Size(44, 32),
-      backgroundColor: selected ? JournalPalette.selected : null,
+      backgroundColor: selected ? JournalPalette.ink : JournalPalette.page,
     ),
     child: Wrap(
       spacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        JournalShortcutBadge(shortcut: shortcut),
-        Text(label, style: JournalPalette.small),
+        JournalShortcutBadge(shortcut: shortcut, primary: selected),
+        Text(
+          label,
+          style: JournalPalette.small.copyWith(
+            fontWeight: FontWeight.w700,
+            color: selected ? JournalPalette.card : JournalPalette.ink,
+          ),
+        ),
       ],
     ),
   );
@@ -192,130 +203,125 @@ class OrganisationOrderTaskView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
-      child: DecoratedBox(
-        decoration: journalTabDecoration(selected: selected, enabled: enabled),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: TextButton(
-                key: ValueKey('journal-activity:$taskId'),
-                onPressed: onPrepare,
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: compact ? 6 : 10,
-                  ),
-                  minimumSize: const Size(48, 48),
-                  shape: const RoundedRectangleBorder(),
-                ),
-                child: Semantics(
-                  label:
-                      'Prepare $label${categoryLabel == null ? ' · Assign immediately with ${journalShortcutSpokenLabel(shortcut)}' : ' · $categoryLabel'}${selected
-                          ? prepared
-                                ? ' · Prepared, awaiting confirmation'
-                                : ' · Currently assigned'
-                          : ''}${!enabled ? ' · Unavailable${unavailableReason == null ? '' : ': $unavailableReason'}' : ''}',
-                  selected: selected,
-                  excludeSemantics: true,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!compact) ...[
-                        JournalOrderIcon(type: type, size: 28),
-                        const SizedBox(width: 8),
-                      ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              label,
-                              style: JournalPalette.body.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: enabled
-                                    ? JournalPalette.ink
-                                    : JournalPalette.muted,
-                              ),
-                            ),
-                            if (categoryLabel != null)
-                              Text(categoryLabel!, style: JournalPalette.small),
-                            Wrap(
-                              spacing: 10,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                const Text(
-                                  'Click: Prepare order',
-                                  style: JournalPalette.small,
-                                ),
-                                if (categoryLabel == null)
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text(
-                                        'Assign now: ',
-                                        style: JournalPalette.small,
-                                      ),
-                                      JournalShortcutBadge(shortcut: shortcut),
-                                    ],
-                                  ),
-                              ],
-                            ),
-                            if (selected)
-                              Text(
-                                prepared ? 'Prepared' : 'Currently assigned',
-                                style: JournalPalette.small.copyWith(
-                                  color: prepared
-                                      ? JournalPalette.binding
-                                      : JournalPalette.olive,
-                                ),
-                              ),
-                            if (factors.isNotEmpty)
-                              Text(
-                                'Uses: $factors',
-                                style: JournalPalette.small,
-                              ),
-                            if (cost.isNotEmpty && cost != 'No activity fee')
-                              Text('Cost: $cost', style: JournalPalette.small),
-                            if (showGuidance && selected)
-                              Text(summary, style: JournalPalette.small),
-                            if (!enabled)
-                              Text(
-                                unavailableReason == null
-                                    ? 'Unavailable'
-                                    : 'Unavailable: $unavailableReason',
-                                style: JournalPalette.small.copyWith(
-                                  color: JournalPalette.danger,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Tooltip(
-              message: 'Details for $label',
-              excludeFromSemantics: true,
-              child: IconButton(
-                key: ValueKey('journal-activity-details:$taskId'),
-                onPressed: onDetails,
-                style: IconButton.styleFrom(
-                  foregroundColor: JournalPalette.ink,
-                  minimumSize: const Size(48, 48),
-                ),
-                icon: Icon(
-                  Icons.info_outline,
-                  semanticLabel: 'Details for $label',
-                ),
-              ),
-            ),
-          ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: selected ? JournalPalette.selected.withValues(alpha: .56) : null,
+        border: Border(
+          left: BorderSide(
+            color: selected ? JournalPalette.binding : Colors.transparent,
+            width: 4,
+          ),
+          bottom: const BorderSide(color: JournalPalette.rule),
         ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextButton(
+              key: ValueKey('journal-activity:$taskId'),
+              onPressed: onPrepare,
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: compact ? 6 : 10,
+                ),
+                minimumSize: const Size(48, 48),
+                shape: const RoundedRectangleBorder(),
+              ),
+              child: Semantics(
+                label:
+                    'Prepare $label${categoryLabel == null ? ' · Assign immediately with ${journalShortcutSpokenLabel(shortcut)}' : ' · $categoryLabel'}${selected
+                        ? prepared
+                              ? ' · Prepared, awaiting confirmation'
+                              : ' · Currently assigned'
+                        : ''}${!enabled ? ' · Unavailable${unavailableReason == null ? '' : ': $unavailableReason'}' : ''}',
+                selected: selected,
+                excludeSemantics: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!compact) ...[
+                      JournalOrderIcon(type: type, size: 36),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  label,
+                                  style: JournalPalette.heading.copyWith(
+                                    fontSize: 16,
+                                    height: 1.25,
+                                    color: enabled
+                                        ? JournalPalette.ink
+                                        : JournalPalette.muted,
+                                  ),
+                                ),
+                              ),
+                              if (categoryLabel == null) ...[
+                                const SizedBox(width: 8),
+                                JournalShortcutBadge(shortcut: shortcut),
+                              ],
+                            ],
+                          ),
+                          if (categoryLabel != null)
+                            Text(categoryLabel!, style: JournalPalette.small),
+                          if (selected)
+                            Text(
+                              prepared ? 'Prepared' : 'Currently assigned',
+                              style: JournalPalette.small.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: prepared
+                                    ? JournalPalette.binding
+                                    : JournalPalette.olive,
+                              ),
+                            ),
+                          if (factors.isNotEmpty)
+                            Text('Uses: $factors', style: JournalPalette.small),
+                          if (cost.isNotEmpty && cost != 'No activity fee')
+                            Text('Cost: $cost', style: JournalPalette.small),
+                          if (showGuidance && selected)
+                            Text(summary, style: JournalPalette.small),
+                          if (!enabled)
+                            Text(
+                              unavailableReason == null
+                                  ? 'Unavailable'
+                                  : 'Unavailable: $unavailableReason',
+                              style: JournalPalette.small.copyWith(
+                                color: JournalPalette.danger,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Tooltip(
+            message: 'Details for $label',
+            excludeFromSemantics: true,
+            child: IconButton(
+              key: ValueKey('journal-activity-details:$taskId'),
+              onPressed: onDetails,
+              style: IconButton.styleFrom(
+                foregroundColor: JournalPalette.ink,
+                minimumSize: const Size(48, 48),
+              ),
+              icon: Icon(
+                Icons.info_outline,
+                semanticLabel: 'Details for $label',
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

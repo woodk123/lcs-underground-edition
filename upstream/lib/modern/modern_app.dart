@@ -15,6 +15,7 @@ import 'package:lcs_new_age/engine/media_context.dart';
 import 'package:lcs_new_age/engine/organisation_context.dart';
 import 'package:lcs_new_age/engine/pursuit_context.dart';
 import 'package:lcs_new_age/engine/recovery_context.dart';
+import 'package:lcs_new_age/engine/title_menu_context.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart' as game;
 import 'package:lcs_new_age/gamestate/time.dart';
@@ -47,6 +48,7 @@ import 'package:lcs_new_age/modern/journal_sections.dart';
 import 'package:lcs_new_age/modern/journal_shortcuts.dart';
 import 'package:lcs_new_age/modern/journal_theme.dart';
 import 'package:lcs_new_age/modern/journal_title.dart';
+import 'package:lcs_new_age/modern/journal_title_menu.dart';
 import 'package:lcs_new_age/modern/journal_workspace_view.dart';
 import 'package:lcs_new_age/modern/juice_indicator.dart';
 import 'package:lcs_new_age/modern/mechanics_help.dart';
@@ -501,85 +503,202 @@ class _ModernGameShellState extends State<ModernGameShell> {
     });
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('A small movement. A long game.'),
-        content: SizedBox(
-          width: 600,
-          child: SingleChildScrollView(
+      builder: (context) => DefaultTabController(
+        length: 3,
+        child: AlertDialog(
+          titlePadding: EdgeInsets.zero,
+          title: ColoredBox(
+            color: ink,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Field guide',
+                      key: const ValueKey('field-guide-title'),
+                      style: JournalPalette.title.copyWith(color: paper),
+                    ),
+                  ),
+                  const JournalShortcutBadge(shortcut: 'F1', primary: true),
+                ],
+              ),
+            ),
+          ),
+          contentPadding: EdgeInsets.zero,
+          content: SizedBox(
+            width: 710,
+            height: 440,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Change the country by shifting public opinion, influencing elections and advancing the Liberal Agenda. Every recruit, skill, law and consequence from New Age remains in play.',
-                ),
-                const SizedBox(height: 20),
-                _helpStep(
-                  '01',
-                  'Build your foundation',
-                  'Choose a squad from the portrait tabs, then click a crew member on the left page. Open Orders, choose an activity group and an illustrated task. The job card shows its timing, cost, risks and relevant skills. Confirm assigns it; Cancel leaves the previous assignment intact.',
-                ),
-                _helpStep(
-                  '02',
-                  'Plan before you act',
-                  'Open Crew pool to add or remove people with the arrows, or drag them between pages. A squad holds up to six. Click a skill heading to compare real ratings. City Maps lets you inspect known places; Prepare a visit opens the original destination choices. Confirm queues a visit until you advance the day.',
-                ),
-                _helpStep(
-                  '03',
-                  'See the consequences',
-                  'The bottom-right day control carries out personal assignments and queued visits. Its label changes when a siege or attack needs attention. Undercover agents act monthly. Use the Newspaper and Agenda tabs to follow public opinion, laws and government. The Current orders report explains the assignments for the selected crew.',
-                ),
-                const Divider(),
-                const Text(
-                  'Decision guides',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const Text(
-                  'Read current values, rules and comparisons without changing the campaign.',
-                ),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    for (final topic in DecisionTopic.values)
-                      DecisionGuideButton(
-                        topic: topic,
-                        actor:
-                            _inspectedPerson ??
-                            game.activeSquadMember ??
-                            game.squad.firstOrNull,
-                      ),
+                TabBar(
+                  labelStyle: JournalPalette.body.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  labelColor: ink,
+                  unselectedLabelColor: muted,
+                  indicatorColor: vermilion,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicatorWeight: 4,
+                  tabs: const [
+                    Tab(text: 'First day'),
+                    Tab(text: 'Keyboard'),
+                    Tab(text: 'Reference'),
                   ],
                 ),
-                const Divider(),
-                const Text(
-                  'Controls',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  '$journalNavigationHelp\n\nKeyboard works in graphical view. At headquarters: 1–6 selects a squad member, pressing that number again opens their profile, and 0 clears the selection. F opens squad visits, N selects the next squad, A opens assignments, and W carries out plans or waits a day. In the visit planner, letter keys open districts and queue buildings immediately; Back returns one original level and cancels a queued departure at the city root. You can also browse the city map and choose Queue visit in one action. Visits replace earlier daily assignments; travel runs when you advance the day. Game keys follow the original menus in every view: category defaults and task or destination selections take effect on the same key as Classic, and Back returns one original menu level. Pointer task cards can still be prepared and confirmed with their visible controls. Tab moves between controls; Enter or Space activates the focused control. Enter continues messages and arrows move during operations. Required names use the text field. F1 opens this guide. Classic view retains the original menu shortcuts.',
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Saving',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const Text(
-                  'Use Save & Exit at headquarters, then Continue or Load & Manage Saves. The original autosave and export systems are preserved. Browser saves belong to this browser and address. Export important campaigns from save management.',
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'New Age is political satire with mature themes. Content and tone options are available from the title screen.',
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _guidePage('start', [
+                        _helpStep(
+                          '01',
+                          'Give someone a job',
+                          'Select a crew member and open Orders. Short on cash? '
+                              'Choose Business, then Solicit Donations. Check the task and click Confirm. '
+                              'Cancel keeps the old assignment.',
+                        ),
+                        _helpStep(
+                          '02',
+                          'Check the daily plan',
+                          'Open Daily plan and select a crew member. Use Assign order or Change order to pick a job. '
+                              'A squad visit takes priority over individual work.',
+                        ),
+                        _helpStep(
+                          '03',
+                          'Advance the day',
+                          'Use Wait a day or Carry out your plans. A siege can interrupt the day. '
+                              'Day report shows cash and crew changes. Reopen it from Reports.',
+                        ),
+                        const Divider(height: 26, color: ink),
+                        const Text('Saving', style: JournalPalette.heading),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Use Save & exit at headquarters. On the title screen, '
+                          'choose Continue or Load & Manage Saves. Browser saves stay with this site in this browser. '
+                          'Export a copy before changing browsers.',
+                        ),
+                      ]),
+                      _guidePage('keyboard', [
+                        const Text(
+                          'Keys act immediately, just as in Classic. A task key can assign work '
+                          'without opening a preview. A badge marked HQ starts at headquarters.',
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'At headquarters',
+                          style: JournalPalette.heading,
+                        ),
+                        for (final (key, label) in const [
+                          (
+                            '1–6',
+                            'Select a squad member. Press again for their profile.',
+                          ),
+                          ('0', 'Clear the selection'),
+                          ('n', 'Select the next squad'),
+                          ('a', 'Assign tasks'),
+                          ('b', 'Assign sleeper agents'),
+                          ('r', 'Review assets and form squads'),
+                          ('r → 0', 'Open the personnel directory'),
+                          ('r → v', 'Review finances'),
+                          ('r → 4', 'Review Justice, when available'),
+                          ('e', 'Equip the squad'),
+                          ('v', 'Choose vehicles'),
+                          ('f', 'Plan a visit or respond to a siege'),
+                          ('l', 'Check the Liberal Agenda'),
+                          ('m', 'Read media coverage'),
+                          (
+                            'w',
+                            'Carry out plans or wait a day, when available',
+                          ),
+                          ('x', 'Save and exit'),
+                        ])
+                          _guideKey(key, label),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Journal shortcuts',
+                          style: JournalPalette.heading,
+                        ),
+                        const Text(
+                          'Finish the current decision or text entry first. Confirm or cancel a draft before advancing time.',
+                        ),
+                        for (final chapter in JournalSection.values)
+                          _guideKey(chapter.shortcut, chapter.label),
+                        _guideKey(
+                          journalAdvanceShortcut,
+                          'Use the day control',
+                        ),
+                        _guideKey(journalSaveShortcut, 'Save and exit'),
+                        const SizedBox(height: 18),
+                        const Text('In menus', style: JournalPalette.heading),
+                        _guideKey(
+                          'Tab',
+                          'Move between controls. Enter or Space activates the focused control.',
+                        ),
+                        _guideKey('Enter', 'Continue a message or submit text'),
+                        _guideKey('Arrows', 'Move during an operation'),
+                        _guideKey('F1', 'Open this field guide'),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'In the visit planner, letter keys select districts and queue buildings immediately. '
+                          'Back goes up one level. At the city root it cancels a queued departure.',
+                        ),
+                      ]),
+                      _guidePage('reference', [
+                        const Text(
+                          'Winning the campaign',
+                          style: JournalPalette.heading,
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Check the Agenda each month. Every law and executive office must be Elite Liberal. '
+                          'Elite Liberals also need a majority in the House, Senate and Supreme Court. '
+                          'The Conservative Crime Squad must be inactive.',
+                        ),
+                        const Divider(height: 28, color: ink),
+                        const Text(
+                          'Decision guides',
+                          style: JournalPalette.heading,
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 2,
+                          children: [
+                            for (final topic in DecisionTopic.values)
+                              DecisionGuideButton(
+                                topic: topic,
+                                actor:
+                                    _inspectedPerson ??
+                                    game.activeSquadMember ??
+                                    game.squad.firstOrNull,
+                              ),
+                          ],
+                        ),
+                        const Divider(height: 28, color: ink),
+                        const Text(
+                          'This game contains political satire and mature themes. '
+                          'Content and tone settings are on the title screen.',
+                          style: JournalPalette.small,
+                        ),
+                      ]),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Back to the game'),
+          actionsPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 10,
           ),
-        ],
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Back to the game'),
+            ),
+          ],
+        ),
       ),
     );
     if (mounted) {
@@ -654,25 +773,56 @@ class _ModernGameShellState extends State<ModernGameShell> {
     );
   }
 
+  Widget _guidePage(String id, List<Widget> children) => SingleChildScrollView(
+    key: PageStorageKey('field-guide:$id'),
+    primary: false,
+    padding: const EdgeInsets.fromLTRB(22, 20, 22, 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+
+  Widget _guideKey(String key, String label) => DecoratedBox(
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: line)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 100 * _textScale,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Semantics(
+                label: journalShortcutSpokenLabel(key),
+                child: JournalShortcutBadge(shortcut: key),
+              ),
+            ),
+          ),
+          Expanded(child: Text(label)),
+        ],
+      ),
+    ),
+  );
+
   Widget _helpStep(String n, String title, String body) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
+    padding: const EdgeInsets.only(bottom: 12),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           n,
-          style: const TextStyle(
-            color: vermilion,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-          ),
+          style: JournalPalette.title.copyWith(color: vermilion, fontSize: 30),
         ),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(title, style: JournalPalette.heading),
+              const SizedBox(height: 3),
               Text(body),
             ],
           ),
@@ -691,6 +841,7 @@ class _ModernGameShellState extends State<ModernGameShell> {
     final journal =
         _journalNavigation.active &&
         !title &&
+        titleMenuFrame(console) == null &&
         !classic &&
         game.mode == GameMode.base;
     return NotificationListener<JournalPreferencesClosedNotification>(
@@ -763,49 +914,13 @@ class _ModernGameShellState extends State<ModernGameShell> {
                   : Column(
                       children: [
                         _topbar(),
-                        if (!title && width < 900) _sectionStrip(),
+                        if (!title) _sectionStrip(saveExit: hq),
                         Expanded(
-                          child: Row(
-                            children: [
-                              if (!title && width >= 900) _sidebar(),
-                              Expanded(
-                                child: Stack(
-                                  children: [
-                                    Positioned.fill(
-                                      child: title && !_classic
-                                          ? _titlePage(compact)
-                                          : hq && !classic
-                                          ? _withCrewInspector(
-                                              _headquarters(compact),
-                                            )
-                                          : _withCrewInspector(
-                                              _workspace(classic, compact),
-                                            ),
-                                    ),
-                                    Positioned.fill(
-                                      child: ExcludeFocus(
-                                        excluding: !classic,
-                                        child: Offstage(
-                                          offstage: !classic,
-                                          child: Padding(
-                                            padding: EdgeInsets.fromLTRB(
-                                              20,
-                                              100,
-                                              compact ? 20 : 340,
-                                              compact ? 300 : 90,
-                                            ),
-                                            child: ConsoleWidget(
-                                              console,
-                                              key: ConsoleWidget.globalKey,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          child: ColoredBox(
+                            color: paper,
+                            child: _withCrewInspector(
+                              _workspace(true, compact),
+                            ),
                           ),
                         ),
                         _statusbar(),
@@ -818,38 +933,39 @@ class _ModernGameShellState extends State<ModernGameShell> {
     );
   }
 
-  Widget _topbar() => ModernShellTopBar(
-    date: title
-        ? null
-        : '${game.day} ${getMonth(game.month).substring(0, 3)} ${game.year}',
-    funds: title ? null : '\$${game.ledger.funds}',
-    textScale: _textScale,
-    classic: _classic,
-    onTextScale: (value) => setState(() => _textScale = value),
-    onClassic: () => setState(() => _classic = !_classic),
-    onHelp: _help,
-  );
+  Widget _topbar({bool showCampaign = true}) {
+    final figures = showCampaign && !title;
+    return ModernShellTopBar(
+      date: figures
+          ? '${game.day} ${getMonth(game.month).substring(0, 3)} ${game.year}'
+          : null,
+      funds: figures ? '\$${game.ledger.funds}' : null,
+      location: game.mode == GameMode.site && game.activeSite != null
+          ? '${game.activeSite!.getName()} · Level ${game.locz + 1}'
+          : tactical || game.mode == GameMode.site
+          ? 'Field operation'
+          : null,
+      textScale: _textScale,
+      classic: _classic,
+      onTextScale: (value) => setState(() => _textScale = value),
+      onClassic: () => setState(() => _classic = !_classic),
+      onHelp: _help,
+    );
+  }
 
   List<ModernShellSection> _shellSections() => [
-    for (final (index, icon, label, shortLabel, command)
-        in <(int, IconData, String, String, String?)>[
-          (0, Icons.grid_view_outlined, 'Headquarters', 'Headquarters', null),
-          (1, Icons.people_outline, 'People & squads', 'People', 'r'),
-          (
-            2,
-            Icons.fact_check_outlined,
-            'Daily assignments',
-            'Assignments',
-            'a',
-          ),
-          (3, Icons.explore_outlined, 'Operations', 'Operations', 'f'),
-          (4, Icons.account_balance_outlined, 'Liberal Agenda', 'Agenda', 'l'),
-          (5, Icons.newspaper_outlined, 'Media & impact', 'Media', 'm'),
-          (6, Icons.backpack_outlined, 'Equipment', 'Equipment', 'e'),
+    for (final (index, label, shortLabel, command)
+        in <(int, String, String, String?)>[
+          (0, 'Headquarters', 'Headquarters', null),
+          (1, 'People & squads', 'People', 'r'),
+          (2, 'Daily assignments', 'Assignments', 'a'),
+          (3, 'Operations', 'Operations', 'f'),
+          (4, 'Liberal Agenda', 'Agenda', 'l'),
+          (5, 'Media & impact', 'Media', 'm'),
+          (6, 'Equipment', 'Equipment', 'e'),
         ])
       ModernShellSection(
         id: index,
-        icon: icon,
         label: label,
         shortLabel: shortLabel,
         selected: _currentSection() == index,
@@ -861,198 +977,12 @@ class _ModernGameShellState extends State<ModernGameShell> {
       ),
   ];
 
-  Widget _sectionStrip() => ModernShellSectionStrip(sections: _shellSections());
-
-  Widget _sidebar() => ModernShellSidebar(
+  Widget _sectionStrip({bool saveExit = false}) => ModernShellSectionStrip(
     sections: _shellSections(),
-    note: _canSwitchSections
-        ? 'Switch sections directly. Time advances when you end the day.'
-        : tactical
-        ? 'Finish or leave the site before returning to the movement.'
-        : 'Complete this choice before switching sections.',
-    onSaveExit: hq ? () => _choose('x') : null,
+    onSaveExit: saveExit && _action('x')?.enabled == true
+        ? () => _choose('x')
+        : null,
   );
-
-  Widget _titlePage(bool compact) => LayoutBuilder(
-    builder: (context, constraints) => SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: constraints.maxHeight),
-        child: IntrinsicHeight(
-          child: Row(
-            children: [
-              Expanded(
-                flex: compact ? 1 : 5,
-                child: Padding(
-                  padding: EdgeInsets.all(compact ? 28 : 64),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _eyebrow('A POLITICAL STRATEGY GAME'),
-                      const SizedBox(height: 26),
-                      Text(
-                        'Change\nthe story.',
-                        style: TextStyle(
-                          fontSize: compact ? 52 : 72,
-                          fontWeight: FontWeight.w800,
-                          height: 1.02,
-                          letterSpacing: -3,
-                          color: ink,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      const SizedBox(
-                        width: 420,
-                        child: Text(
-                          'Build a movement. Shape public opinion. Take on a country sliding toward authoritarianism.',
-                          style: TextStyle(
-                            fontSize: 19,
-                            height: 1.6,
-                            color: muted,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-                      if (_action('c')?.enabled == true) ...[
-                        _titleChoice(
-                          'c',
-                          'Continue your campaign',
-                          primary: true,
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                      _titleChoice(
-                        'n',
-                        'Start a new movement',
-                        primary: _action('c')?.enabled != true,
-                      ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final a in console.actions.where(
-                            (a) => !['c', 'n'].contains(a.key.toLowerCase()),
-                          ))
-                            TextButton(
-                              onPressed: a.enabled ? () => _send(a.key) : null,
-                              child: Text(_clean(a.label)),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 30),
-                      const Divider(),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'ONE FOUNDER. COUNTLESS POSSIBILITIES.',
-                        style: TextStyle(
-                          fontSize: 10,
-                          letterSpacing: 1.4,
-                          fontWeight: FontWeight.bold,
-                          color: muted,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'The complete New Age simulation, with a new perspective.\nRecruitment · covert operations · elections · consequences',
-                        style: TextStyle(fontSize: 12, color: muted),
-                      ),
-                      const SizedBox(height: 18),
-                      const Text(
-                        'Original game by Tarn Adams · New Age by Ashley S. Fox\n'
-                        'The Underground Edition by Kevin Wood\n'
-                        'Open source · GPL-2.0\n'
-                        '$gameVersionLabel',
-                        style: TextStyle(fontSize: 11, color: muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (!compact)
-                Expanded(
-                  flex: 6,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset(
-                        'assets/modern/city_panorama.webp',
-                        fit: BoxFit.cover,
-                      ),
-                      Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Color(0xDD142831)],
-                          ),
-                        ),
-                      ),
-                      const Positioned(
-                        left: 42,
-                        right: 36,
-                        bottom: 50,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'THE CITY IS LISTENING.',
-                              style: TextStyle(
-                                color: Color(0xFFDED8C9),
-                                letterSpacing: 2,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(height: 12),
-                            Text(
-                              'What will you\ngive it to believe?',
-                              style: TextStyle(
-                                color: paper,
-                                fontSize: 37,
-                                height: 1.18,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -.6,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-  Widget _titleChoice(String key, String text, {bool primary = false}) =>
-      SizedBox(
-        width: 340,
-        child: primary
-            ? FilledButton(
-                onPressed: () => _choose(key),
-                style: FilledButton.styleFrom(backgroundColor: vermilion),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(child: Text(text)),
-                    const Icon(Icons.north_east, size: 18),
-                  ],
-                ),
-              )
-            : OutlinedButton(
-                onPressed: () => _choose(key),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(child: Text(text)),
-                    const Icon(Icons.arrow_forward, size: 18),
-                  ],
-                ),
-              ),
-      );
 
   Widget _headquarters(bool compact) => HeadquartersView(
     console: console,
@@ -1359,65 +1289,102 @@ class _ModernGameShellState extends State<ModernGameShell> {
     };
   }
 
-  Widget _journalOptions() => JournalSurface(
-    lined: true,
-    child: SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('Journal options', style: JournalPalette.title),
-          const SizedBox(height: 18),
-          const Text('Reading size', style: JournalPalette.heading),
-          const SizedBox(height: 9),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final scale in [1.0, 1.25, 1.5])
-                OutlinedButton(
-                  onPressed: () => setState(() => _textScale = scale),
-                  child: Text('${(scale * 100).round()}%'),
+  Widget _journalOptions() => SingleChildScrollView(
+    key: const PageStorageKey('journal-options-scroll'),
+    padding: const EdgeInsets.all(12),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1060),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final display = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Journal options', style: JournalPalette.title),
+                const Divider(color: ink, height: 22, thickness: 2),
+                const Text('Reading size', style: JournalPalette.heading),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final scale in [1.0, 1.25, 1.5])
+                      ChoiceChip(
+                        selected: _textScale == scale,
+                        onSelected: (_) => setState(() => _textScale = scale),
+                        label: Text('${(scale * 100).round()}%'),
+                      ),
+                  ],
                 ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const JournalPreferencesControls(),
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: _help,
-            icon: const Icon(Icons.help_outline),
-            label: const Text('Field guide'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => setState(() => _classic = true),
-            icon: const Icon(Icons.terminal),
-            label: const Text('Classic compatibility view'),
-          ),
-          const SizedBox(height: 18),
-          const Text('Campaign options', style: JournalPalette.heading),
-          const SizedBox(height: 8),
-          Text(game.slogan, style: JournalPalette.body),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const ValueKey('journal-change-slogan'),
-            onPressed: _changeSloganCommand,
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Change movement slogan'),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Save the campaign and return to the title screen to change game content and start options.',
-            style: JournalPalette.body,
-          ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: _organisation.canNavigate
-                ? () => _organisation.openSection('x')
-                : null,
-            icon: const Icon(Icons.save_outlined),
-            label: const Text('Save & exit'),
-          ),
-        ],
+                const SizedBox(height: 14),
+                const JournalPreferencesControls(),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _help,
+                      icon: const Icon(Icons.help_outline),
+                      label: const Text('Field guide'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() => _classic = true),
+                      icon: const Icon(Icons.terminal),
+                      label: const Text('Switch to Classic'),
+                    ),
+                  ],
+                ),
+              ],
+            );
+            final campaign = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Campaign options', style: JournalPalette.title),
+                const Divider(color: ink, height: 22, thickness: 2),
+                if (game.slogan.isNotEmpty) ...[
+                  Text(
+                    game.slogan,
+                    style: JournalPalette.body.copyWith(
+                      fontFamily: JournalPalette.serif,
+                      fontFamilyFallback: const [JournalPalette.sans],
+                      fontSize: 18,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                OutlinedButton.icon(
+                  key: const ValueKey('journal-change-slogan'),
+                  onPressed: _changeSloganCommand,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Change movement slogan'),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Use Save & exit to return to the title screen and change content settings or start a new game.',
+                  style: JournalPalette.body,
+                ),
+                const Divider(color: ink, height: 38),
+                const Text(gameVersionLabel, style: JournalPalette.small),
+              ],
+            );
+            if (bounds.maxWidth / _textScale < 580) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [display, const SizedBox(height: 26), campaign],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 6, child: display),
+                const SizedBox(width: 36),
+                Expanded(flex: 5, child: campaign),
+              ],
+            );
+          },
+        ),
       ),
     ),
   );
@@ -1438,169 +1405,115 @@ class _ModernGameShellState extends State<ModernGameShell> {
     ),
   );
 
-  Widget _journalUtilityBody(bool compact) => Theme(
-    data: buildJournalTheme(),
-    child: DecoratedBox(
-      key: const ValueKey('journal-specialist-shell'),
-      decoration: const BoxDecoration(
-        color: JournalPalette.leather,
-        image: DecorationImage(
-          image: AssetImage(JournalPalette.leatherAsset),
-          fit: BoxFit.cover,
-          opacity: .7,
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(compact ? 8 : 14),
+  Widget _journalUtilityBody(bool compact) {
+    final menu = titleMenuFrame(console);
+    return Theme(
+      data: buildJournalTheme(),
+      child: ColoredBox(
+        key: const ValueKey('journal-specialist-shell'),
+        color: menu == null ? paper : JournalPalette.desk,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            JournalSurface(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  JournalIllustratedIcon(
-                    icon: tactical || game.mode == GameMode.site
-                        ? JournalIcon.operations
-                        : JournalIcon.reports,
-                    size: compact ? 34 : 42,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'LIBERAL CRIME SQUAD',
-                          style: JournalPalette.small,
-                        ),
-                        Text(
-                          (tactical || game.mode == GameMode.site)
-                              ? 'Field operation'
-                              : 'The movement’s journal',
-                          style: JournalPalette.heading,
-                        ),
-                        if (game.mode == GameMode.site &&
-                            game.activeSite != null)
-                          Text(
-                            '${game.activeSite!.getName()} · Level ${game.locz + 1}',
-                            style: JournalPalette.small,
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (hq ||
+            _topbar(
+              showCampaign:
+                  menu == null &&
+                  (hq ||
                       _journalNavigation.active ||
-                      game.mode == GameMode.site)
-                    Text(
-                      '${game.day} ${getMonth(game.month).substring(0, 3)} ${game.year} · \$${game.ledger.funds}',
-                      style: JournalPalette.small,
-                    ),
-                  PopupMenuButton<double>(
-                    tooltip: 'Reading size',
-                    initialValue: _textScale,
-                    onSelected: (value) => setState(() => _textScale = value),
-                    icon: const Icon(
-                      Icons.text_fields,
-                      color: JournalPalette.brassDark,
-                    ),
-                    itemBuilder: (_) => [
-                      for (final scale in [1.0, 1.25, 1.5])
-                        PopupMenuItem(
-                          value: scale,
-                          child: Text('${(scale * 100).round()}%'),
-                        ),
-                    ],
-                  ),
-                  const JournalPreferencesButton(),
-                  IconButton(
-                    tooltip: 'Switch readable / classic view',
-                    onPressed: () => setState(() => _classic = true),
-                    icon: const Icon(
-                      Icons.terminal,
-                      color: JournalPalette.brassDark,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Field guide',
-                    onPressed: _help,
-                    icon: const Icon(
-                      Icons.menu_book_outlined,
-                      color: JournalPalette.brassDark,
-                    ),
-                  ),
-                ],
-              ),
+                      game.mode == GameMode.site),
             ),
             if (_canSwitchSections) _sectionStrip(),
-            const SizedBox(height: 8),
             Expanded(
-              child: fieldPrompt
-                  ? _fieldOperation()
-                  : console.eventMessage != null
-                  ? _eventMessageView()
-                  : isLegislativeVoteScreen(console)
-                  ? JournalLegislationView(console: console, onAction: _send)
-                  : tactical || fieldPrompt
-                  ? _fieldOperation()
-                  : JournalSurface(
-                      padding: EdgeInsets.zero,
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: hq
-                            ? _headquarters(compact)
-                            : _workspace(false, compact),
+              child: Padding(
+                padding: EdgeInsets.all(compact ? 8 : 12),
+                child: menu != null
+                    ? JournalTitleMenu(
+                        console: console,
+                        frame: menu,
+                        onAction: _send,
+                      )
+                    : fieldPrompt
+                    ? _fieldOperation()
+                    : console.eventMessage != null
+                    ? _eventMessageView()
+                    : isLegislativeVoteScreen(console)
+                    ? JournalLegislationView(console: console, onAction: _send)
+                    : tactical
+                    ? _fieldOperation()
+                    : JournalSurface(
+                        padding: EdgeInsets.zero,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: hq
+                              ? _headquarters(compact)
+                              : _workspace(false, compact),
+                        ),
                       ),
-                    ),
+              ),
             ),
-            const SizedBox(height: 6),
             _statusbar(),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _eventMessageView({bool embeddedJournal = false}) => JournalSurface(
+  Widget _eventMessageView({bool embeddedJournal = false}) => Align(
     key: const ValueKey('journal-event-message'),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          console.eventTitle ?? 'Campaign update',
-          style: JournalPalette.heading,
-        ),
-        const SizedBox(height: 18),
-        Expanded(
-          child: SingleChildScrollView(
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 840),
+    alignment: const Alignment(0, -.55),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 800),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Divider(height: 6, thickness: 5, color: vermilion),
+            const SizedBox(height: 8),
+            Semantics(
+              header: true,
+              child: Text(
+                console.eventTitle ?? 'Campaign update',
+                style: JournalPalette.title.copyWith(fontSize: 30),
+              ),
+            ),
+            const Divider(height: 22, color: ink),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(right: 10),
                 child: Text(
                   console.eventMessage!,
                   key: const ValueKey('journal-current-announcement'),
-                  style: const TextStyle(fontSize: 17, height: 1.55),
+                  style: const TextStyle(
+                    fontFamily: JournalPalette.serif,
+                    fontFamilyFallback: [JournalPalette.sans],
+                    color: ink,
+                    fontSize: 16,
+                    height: 1.6,
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-        if (!embeddedJournal) const SizedBox(height: 12),
-        if (!embeddedJournal)
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              onPressed: console.awaitingInput ? () => _send('Enter') : null,
-              icon: const Icon(Icons.arrow_forward, size: 18),
-              label: const JournalCommandLabel(
-                shortcut: 'Enter',
-                label: 'Continue',
-                primary: true,
+            if (!embeddedJournal) ...[
+              const SizedBox(height: 22),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: console.awaitingInput
+                      ? () => _send('Enter')
+                      : null,
+                  child: const JournalCommandLabel(
+                    shortcut: 'Enter',
+                    label: 'Continue',
+                    primary: true,
+                  ),
+                ),
               ),
-            ),
-          ),
-      ],
+            ],
+          ],
+        ),
+      ),
     ),
   );
 
@@ -1868,7 +1781,7 @@ class _ModernGameShellState extends State<ModernGameShell> {
         ? 'Crew & choices'
         : _screenHeading(rows);
     final content = classic
-        ? const SizedBox()
+        ? ConsoleWidget(console, key: ConsoleWidget.globalKey)
         : planning
         ? LayoutBuilder(
             builder: (context, constraints) => Padding(
@@ -1928,9 +1841,17 @@ class _ModernGameShellState extends State<ModernGameShell> {
                           onAction: _send,
                           onInspect: _openDossier,
                           textInput: console.textInput,
-                          hiddenRows: tactical
-                              ? {for (var row = 11; row <= 22; row++) row}
-                              : const {},
+                          hiddenRows: {
+                            if (tactical)
+                              for (var row = 11; row <= 22; row++) row,
+                            if (console.actions.every((a) => a.y != 0) &&
+                                console.buffer.first
+                                        .map((c) => c.glyph)
+                                        .join()
+                                        .trim() ==
+                                    heading)
+                              0,
+                          },
                           maxColumn: tactical ? 54 : 80,
                         ),
                     ],
@@ -1966,7 +1887,7 @@ class _ModernGameShellState extends State<ModernGameShell> {
             )
           : null,
       movement: tactical ? _movementStrip() : null,
-      choices: classic ? _choicePanel() : null,
+      choices: classic && console.actions.isNotEmpty ? _choicePanel() : null,
       input:
           !planning &&
               !article &&
@@ -2294,117 +2215,67 @@ class _ModernGameShellState extends State<ModernGameShell> {
     );
   }
 
-  Widget _choicePanel() => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: const Color(0xFFEAEAE1),
-      border: Border.all(color: line),
-      borderRadius: BorderRadius.circular(7),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _eyebrow('AVAILABLE CHOICES'),
-        const SizedBox(height: 14),
-        if (tactical) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final (direction, icon) in [
-                ('Left', Icons.arrow_back),
-                ('Up', Icons.arrow_upward),
-                ('Down', Icons.arrow_downward),
-                ('Right', Icons.arrow_forward),
-              ])
-                IconButton.outlined(
-                  tooltip: 'Move ${direction.toLowerCase()}',
-                  onPressed:
-                      game.siteAlarm &&
-                          game.encounter.any((person) => person.isEnemy)
-                      ? null
-                      : () => _send(direction),
-                  icon: Icon(icon, size: 20),
-                ),
-            ],
-          ),
-          if (game.siteAlarm && game.encounter.any((person) => person.isEnemy))
-            const Text(
-              'Resolve the encounter or choose Flee to move.',
-              style: TextStyle(fontSize: 11, color: vermilion),
-            ),
-          const SizedBox(height: 12),
-        ],
-        Expanded(
-          child: ListView(
-            children: [
-              for (final a in console.actions)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _actionButton(a, full: true),
-                ),
-              if (console.actions.isEmpty)
-                FilledButton(
-                  onPressed: console.textInput
-                      ? _submitText
-                      : () => _send('Enter'),
-                  child: Text(
-                    console.textInput ? 'Confirm text' : 'Continue →',
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-  Widget _actionButton(ConsoleAction a, {bool full = false, String? label}) =>
-      OutlinedButton(
-        onPressed: a.enabled ? () => _send(a.key) : null,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: a.enabled
-              ? const Color(0xFFFCFAF5)
-              : Colors.transparent,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-          alignment: Alignment.centerLeft,
-        ),
-        child: Row(
-          mainAxisSize: full ? MainAxisSize.max : MainAxisSize.min,
+  Widget _choicePanel() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Text('Commands', style: JournalPalette.title),
+      const Divider(color: ink, height: 12, thickness: 2),
+      Expanded(
+        child: ListView(
           children: [
-            JournalShortcutBadge(shortcut: a.key),
-            const SizedBox(width: 10),
-            if (full)
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label ?? _clean(a.label),
-                      style: const TextStyle(fontSize: 13, height: 1.35),
-                    ),
-                    if (a.label.endsWith(':') && _selection(a).isNotEmpty) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        '${_selection(a)}  ↻',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: teal,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              )
-            else
-              Flexible(
-                child: Text(
-                  label ?? _clean(a.label),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
+            for (final action in console.actions) ...[
+              _actionButton(action),
+              const Divider(height: 1, color: line),
+            ],
           ],
         ),
-      );
+      ),
+    ],
+  );
+
+  Widget _actionButton(ConsoleAction action) {
+    final selection = action.label.endsWith(':') ? _selection(action) : '';
+    final label = _clean(action.label);
+    return TextButton(
+      onPressed: action.enabled ? () => _send(action.key) : null,
+      style: TextButton.styleFrom(
+        foregroundColor: ink,
+        disabledForegroundColor: muted,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        alignment: Alignment.centerLeft,
+      ),
+      child: Row(
+        children: [
+          JournalShortcutBadge(shortcut: action.key, primary: !action.enabled),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  RegExp(r'^\d$').hasMatch(action.key) &&
+                          label.startsWith('${action.key} ')
+                      ? label.substring(2)
+                      : label,
+                  style: TextStyle(
+                    fontWeight: action.enabled
+                        ? FontWeight.w700
+                        : FontWeight.w400,
+                  ),
+                ),
+                if (selection.isNotEmpty)
+                  Text(
+                    selection,
+                    style: JournalPalette.small.copyWith(color: teal),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _selection(ConsoleAction action) {
     if (action.y < 0 || action.y >= console.height) return '';
     final row = console.buffer[action.y];
@@ -2443,7 +2314,6 @@ class _ModernGameShellState extends State<ModernGameShell> {
       decoration: InputDecoration(
         isDense: true,
         hintText: creation ? 'Your public name' : 'Enter a name or answer',
-        border: const OutlineInputBorder(),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 12,
@@ -2516,10 +2386,15 @@ class _ModernGameShellState extends State<ModernGameShell> {
         ? 'Opening section…'
         : title
         ? 'UNDERGROUND  /  $gameVersion'
-        : tactical
+        : tactical || fieldPrompt
         ? 'OPERATION IN PROGRESS'
         : hq
         ? 'PLANNING  ·  Time advances only when you end the day'
-        : console.navigation?.note ?? 'Choose an action on this screen',
+        : console.navigation?.note ??
+              (console.textInput
+                  ? 'Enter to confirm   ·   Esc to cancel'
+                  : console.eventMessage != null
+                  ? 'Enter to continue'
+                  : 'Tab to move between controls   ·   Enter or Space to choose'),
   );
 }

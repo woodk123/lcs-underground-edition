@@ -69,7 +69,8 @@ class JournalShortcutBadge extends StatelessWidget {
   final bool primary;
 
   static const textStyle = TextStyle(
-    fontFamily: 'ModernSans',
+    fontFamily: JournalPalette.sans,
+    fontFamilyFallback: ['SourceCodePro'],
     fontSize: 11,
     height: 1.2,
     fontWeight: FontWeight.w700,
@@ -82,21 +83,16 @@ class JournalShortcutBadge extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 24),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
       decoration: BoxDecoration(
-        color: primary
-            ? Colors.white.withValues(alpha: .13)
-            : JournalPalette.ink.withValues(alpha: .055),
+        color: primary ? JournalPalette.card : JournalPalette.ink,
         border: Border.all(
-          color: primary
-              ? Colors.white.withValues(alpha: .4)
-              : JournalPalette.rule,
+          color: primary ? JournalPalette.card : JournalPalette.ink,
         ),
-        borderRadius: BorderRadius.circular(3),
       ),
       child: Text(
         journalShortcutLabel(shortcut),
         textAlign: TextAlign.center,
         style: textStyle.copyWith(
-          color: primary ? Colors.white : JournalPalette.ink,
+          color: primary ? JournalPalette.ink : JournalPalette.card,
         ),
       ),
     ),

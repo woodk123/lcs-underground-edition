@@ -9,14 +9,14 @@ function showUpdateOverlay() {
     #lcs-update-overlay {
       position: fixed;
       inset: 0;
-      background: #29251d;
-      color: #e9e6cd;
+      background: #171714;
+      color: #f3ebd8;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 18px;
-      font-family: Georgia, serif;
+      font-family: Arial, sans-serif;
       font-size: 32px;
       z-index: 9999;
     }
@@ -27,8 +27,8 @@ function showUpdateOverlay() {
     #lcs-update-overlay .dots span {
       width: 12px;
       height: 12px;
-      border-radius: 50%;
-      background: #a29156;
+      border-radius: 0;
+      background: #ef472b;
       animation: lcs-update-dot 1.2s infinite;
     }
     #lcs-update-overlay .dots span:nth-child(2) {

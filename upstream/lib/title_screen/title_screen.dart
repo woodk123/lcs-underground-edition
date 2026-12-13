@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:lcs_new_age/basemode/base_mode.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/engine/title_menu_context.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/time.dart';
@@ -134,13 +135,22 @@ Future<void> optionsMenu() async {
     erase();
     setColor(lightGreen);
     mvaddstrCenter(2, "GAME OPTIONS");
-    setColor(lightGray);
-    mvaddstrCenter(4, "Configure your Liberal Crime Squad experience");
-
     addOptionText(8, 4, "I", "I - Interface Options");
     addOptionText(console.y + 1, 4, "C", "C - Content and Tone Options");
     addOptionText(console.y + 2, 4, "B", "B - Back to Title Screen");
 
+    describeTitleMenu(
+      console,
+      TitleMenuFrame(
+        TitleMenu.options,
+        'Game options',
+        console.actions,
+        explanations: const {
+          'i': 'Encounter warnings, mouse input, page keys and Classic text size.',
+          'c': 'Adjust how the game describes difficult events.',
+        },
+      ),
+    );
     int c = await getKey();
 
     switch (c) {
@@ -155,6 +165,15 @@ Future<void> optionsMenu() async {
 }
 
 Future<void> interfaceOptionsMenu() async {
+  const warnings = 'Pause when you meet someone. Off by default.';
+  const mouse =
+      'Enable mouse input on supported Classic screens. On by default.';
+  const pages =
+      'Choose which page keys to show. All pairs still work. '
+      'The default pair is [ and ].';
+  const size =
+      'Classic text scales down to fit the window. The default size is 16. '
+      'Use Reading size for the journal.';
   while (true) {
     erase();
     setColor(lightGreen);
@@ -167,13 +186,7 @@ Future<void> interfaceOptionsMenu() async {
       "E - Encounter Warnings: ${gameOptions.encounterWarnings ? "&GOn&x" : "&ROff&x"}",
     );
     setColor(midGray);
-    addparagraph(
-      5,
-      8,
-      x2: 72,
-      "Adds an extra prompt when you run into people so you don't "
-      "accidentally walk past them. Default is off.",
-    );
+    addparagraph(5, 8, warnings, x2: 72);
 
     addOptionText(
       console.y + 1,
@@ -182,13 +195,7 @@ Future<void> interfaceOptionsMenu() async {
       "M - Experimental Mouse Input: ${gameOptions.mouseInput ? "&GOn&x" : "&ROff&x"}",
     );
     setColor(midGray);
-    addparagraph(
-      console.y + 1,
-      8,
-      x2: 72,
-      "This feature is not complete and not all screens support "
-      "mouse input. Default is on.",
-    );
+    addparagraph(console.y + 1, 8, mouse, x2: 72);
 
     addOptionText(
       console.y + 1,
@@ -197,29 +204,26 @@ Future<void> interfaceOptionsMenu() async {
       "P - Default Page Up/Down Keys: &G$interfacePgUp&x and &G$interfacePgDown&x",
     );
     setColor(midGray);
-    addparagraph(
-      console.y + 1,
-      8,
-      x2: 72,
-      "Only changes the prompts. All options are accepted regardless. "
-      "Default is [ and ].",
-    );
+    addparagraph(console.y + 1, 8, pages, x2: 72);
 
     addOptionText(console.y + 1, 4, "D", "D - Decrease");
     addstrc(lightGray, " / ");
     addOptionText(console.y, console.x, "I", "I - Increase Classic Font Size");
     addstrx("&w (&G${gameOptions.fontSize}&w)");
     setColor(midGray);
-    addparagraph(
-      console.y + 1,
-      8,
-      x2: 72,
-      "Changes text in the Classic console view. For the journal interface, "
-      "use Reading size in the top toolbar. Classic sizes too large for the "
-      "screen are scaled down. Default is 16.",
-    );
+    addparagraph(console.y + 1, 8, size, x2: 72);
     addOptionText(console.y + 1, 4, "B", "B - Back to Options");
 
+    describeTitleMenu(
+      console,
+      TitleMenuFrame(
+        TitleMenu.interfaceOptions,
+        'Interface options',
+        console.actions,
+        classicFontSize: gameOptions.fontSize.round(),
+        explanations: const {'e': warnings, 'm': mouse, 'p': pages, 'i': size},
+      ),
+    );
     int c = await getKey();
 
     switch (c) {
@@ -258,6 +262,11 @@ Future<void> interfaceOptionsMenu() async {
 }
 
 Future<void> contentAndToneOptionsMenu() async {
+  const tone =
+      'Use milder descriptions of trauma, combat and some endings. '
+      'The newspaper runs fewer stories about hate crimes. Replacement '
+      'stories have the same effect on public opinion. '
+      'The rules stay the same. Off by default.';
   while (true) {
     erase();
     setColor(lightGreen);
@@ -270,21 +279,19 @@ Future<void> contentAndToneOptionsMenu() async {
       "L - Lighter Tone: ${gameOptions.lighterTone ? "&GOn&x" : "&ROff&x"}",
     );
     setColor(midGray);
-    addparagraph(
-      5,
-      8,
-      x2: 72,
-      "Adjusts some of the heavier, darker flavor text to use more "
-      "direct and straightforward wording. This affects how your people are "
-      "shown to respond to traumatic experiences, some combat flavor text, "
-      "and some bad endings. Also reduces how often news stories about "
-      "hate crimes are shown, instead generating other news stories that "
-      "have the same impact on the game world. This option does not change "
-      "the mechanics of the game. Default is off.",
-    );
+    addparagraph(5, 8, tone, x2: 72);
 
     addOptionText(console.y + 1, 4, "B", "B - Back to Options");
 
+    describeTitleMenu(
+      console,
+      TitleMenuFrame(
+        TitleMenu.content,
+        'Content and tone',
+        console.actions,
+        explanations: const {'l': tone},
+      ),
+    );
     int c = await getKey();
 
     switch (c) {
@@ -315,6 +322,17 @@ Future<void> moddingMenu() async {
 
     addOptionText(console.y + 1, 4, "B", "B - Back to Title Screen");
 
+    describeTitleMenu(
+      console,
+      TitleMenuFrame(
+        TitleMenu.tools,
+        'Mod tools',
+        console.actions,
+        explanations: const {
+          'e': 'Create and edit maps. The editor is in development.',
+        },
+      ),
+    );
     int c = await getKey();
 
     switch (c) {

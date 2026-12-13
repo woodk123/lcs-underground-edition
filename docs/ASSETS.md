@@ -4,6 +4,14 @@ Production art, fonts and application icons live under `upstream/assets/`, `upst
 
 The journal materials, painted portraits and map illustrations were generated for this project with AI assistance. Prompts and provenance are kept under root `assets/`. No original Gangsters bitmap is shipped; its organiser inspired the layout.
 
+## Press artwork
+
+The [cover](../assets/runtime-art/source/press_cover.png) and [empty network](../assets/runtime-art/source/press_network.png) are AI-generated illustrations in a two-ink print style. The [cover prompt](../assets/runtime-art/press_cover.txt), [network prompt](../assets/runtime-art/press_network.txt) and [runtime manifest](../assets/runtime-art/manifest.json) accompany the originals. The title uses a full 3:4 print with live, independently scaled text.
+
+The [megaphone mark](../upstream/assets/modern/app_mark.svg) uses original polygon geometry. Run `python scripts/export_app_mark.py` after changing it to update Windows, web and maskable icons.
+
+[Anton](https://github.com/google/fonts/tree/main/ofl/anton) ships locally under the [SIL Open Font License](../upstream/fonts/anton/OFL.txt). See [Design](DESIGN.md) for type roles.
+
 ## Authoritative copies
 
 - `upstream/assets/modern/` contains compressed WebP runtime illustrations, textures, atlases and renderer metadata. All artwork uses quality 90 colour compression with pixel-exact lossless alpha. Dimensions and atlas cells are preserved.

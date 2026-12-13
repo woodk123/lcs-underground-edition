@@ -36,6 +36,7 @@ import 'package:lcs_new_age/modern/journal_preferences.dart';
 import 'package:lcs_new_age/modern/journal_shortcuts.dart';
 import 'package:lcs_new_age/modern/journal_theme.dart';
 import 'package:lcs_new_age/modern/mechanics_help.dart';
+import 'package:lcs_new_age/modern/movement_daily_plan.dart';
 import 'package:lcs_new_age/modern/organisation_crew_pool.dart';
 import 'package:lcs_new_age/modern/organisation_journal.dart';
 import 'package:lcs_new_age/modern/personnel_directory.dart';
@@ -46,6 +47,7 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 import 'support/campaign_fixture.dart';
 import 'support/headquarters_test_harness.dart';
+import 'support/journal_fonts.dart';
 
 /// The base dispatch boundary with real source-authored options and real
 /// management handlers. It never advances time during these UI tests.
@@ -259,19 +261,7 @@ void main() {
   late CampaignFixture fixture;
   setUpAll(() async {
     fixture = await CampaignFixture.load('test/saves/felix_1_0.json');
-    final serif = FontLoader('JournalSerif');
-    serif.addFont(
-      rootBundle.load('fonts/journal/LibreBaskerville-Variable.ttf'),
-    );
-    serif.addFont(
-      rootBundle.load('fonts/journal/LibreBaskerville-Italic-Variable.ttf'),
-    );
-    await serif.load();
-    final sans = FontLoader('ModernSans');
-    for (final weight in ['regular', 'medium', 'bold', 'black']) {
-      sans.addFont(rootBundle.load('fonts/modern/roboto-$weight.ttf'));
-    }
-    await sans.load();
+    await loadJournalFonts();
   });
   setUp(() {
     journalReadingScale.value = 1;
@@ -318,6 +308,156 @@ void main() {
     await _tap(tester, 'journal-order-group:0');
     expect(activityOrderFrame(engine.console)?.selectedCategoryKey, 'b');
   }
+
+  for (final large in [false, true]) {
+    testWidgets(
+      'HQ task shortcut follows selection and the full movement count, large=$large',
+      (tester) async {
+        final first = game.squad.first..activity = Activity.none();
+        final second = game.squad[1];
+        final offSquad = _extraPerson('Idle outside squad')
+          ..squad = null
+          ..activity = Activity.none();
+        final plan = MovementDailyPlan.capture();
+        final idle = plan.count(DailyPlanFilter.needsOrder);
+        expect(
+          plan.people.singleWhere((p) => p.id == offSquad.id).needsOrder,
+          isTrue,
+        );
+        expect(idle, greaterThanOrEqualTo(2));
+        journalReadingScale.value = large ? 1.5 : 1;
+        final harness = await mount(
+          tester,
+          size: large ? const Size(1024, 720) : const Size(1280, 720),
+        );
+        final snapshot = campaignSnapshot();
+        final count = _key('journal-needs-order');
+        expect(tester.widget<Text>(count).data, '$idle');
+        expect(count.hitTestable(), findsOneWidget);
+        expect(find.text('Need\norders'), findsOneWidget);
+        expect(
+          tester
+              .getSemantics(_key('journal-daily-plan'))
+              .getSemanticsData()
+              .label,
+          'Daily plan',
+        );
+        await _tap(tester, 'journal-daily-plan');
+        expect(find.text('Needs order ($idle)'), findsOneWidget);
+        await _tap(tester, 'daily-plan-close');
+        final stale = tester
+            .widget<FilledButton>(_key('journal-assign-task'))
+            .onPressed!;
+        expect(
+          find.text(large ? 'Assign task' : 'Assign task to ${first.name}'),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .getSemantics(_key('journal-assign-task'))
+              .getSemanticsData()
+              .label,
+          'Assign task to ${first.name}',
+        );
+        expect(
+          tester
+              .renderObject<RenderParagraph>(_key('journal-team-name'))
+              .didExceedMaxLines,
+          isFalse,
+        );
+        await _tap(tester, 'journal-member:${second.id}');
+        stale();
+        await _settle(tester);
+        expect(engine.console.screen, 'headquarters');
+        expect(harness.dispatched, isEmpty);
+        expect(campaignSnapshot(), snapshot);
+        await _tap(tester, 'journal-change-task');
+        expect(activityOrderFrame(engine.console)?.actorId, second.id);
+        await _tap(tester, 'journal-member:${first.id}');
+        expect(activityOrderFrame(engine.console)?.actorId, first.id);
+        await _tap(tester, 'journal-activity:donations');
+        await _tap(tester, 'journal-cancel-order');
+        expect(campaignSnapshot(), snapshot);
+        expect(tester.widget<Text>(count).data, '$idle');
+        await _tap(tester, 'journal-activity:donations');
+        await _tap(tester, 'journal-confirm-order');
+        expect(first.activity.type, ActivityType.donations);
+        expect(second.activity.type, ActivityType.sellArt);
+        expect(tester.widget<Text>(count).data, '${idle - 1}');
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'HQ task shortcut for a lone member leaves laying low optional, large=$large',
+      (tester) async {
+        final actor = game.squad.first..activity = Activity.none();
+        for (final companion in game.squad.skip(1).toList()) {
+          companion.squad = null;
+        }
+        journalReadingScale.value = large ? 1.5 : 1;
+        await mount(
+          tester,
+          size: large ? const Size(1024, 720) : const Size(1280, 720),
+        );
+        final snapshot = campaignSnapshot();
+        expect(find.text(actor.name), findsOneWidget);
+        expect(
+          tester.widget<FilledButton>(_key('journal-advance-day')).onPressed,
+          isNotNull,
+        );
+        await _tap(tester, 'journal-solo-orders');
+        expect(activityOrderFrame(engine.console)?.actorId, actor.id);
+        expect(
+          _key('journal-activity:donations').hitTestable(),
+          findsOneWidget,
+        );
+        expect(campaignSnapshot(), snapshot);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('HQ chapter paging reveals Options without dismissing a draft', (
+    tester,
+  ) async {
+    await mount(tester, size: const Size(1024, 720));
+    await business(tester);
+    await _tap(tester, 'journal-activity:donations');
+    final snapshot = campaignSnapshot();
+    final revision = engine.console.revision.value;
+    await tester.tap(find.byTooltip('Reading size'));
+    await _settle(tester);
+    await tester.tap(find.text('150%'));
+    await _settle(tester);
+    final next = find.byTooltip('Next sections');
+    final previous = find.byTooltip('Previous sections');
+    expect(_key('journal-section:0').hitTestable(), findsOneWidget);
+    for (
+      var page = 0;
+      page < 3 && _key('journal-section:7').hitTestable().evaluate().isEmpty;
+      page++
+    ) {
+      await tester.tap(next);
+      await _settle(tester);
+    }
+    expect(_key('journal-section:7').hitTestable(), findsOneWidget);
+    for (
+      var page = 0;
+      page < 3 && _key('journal-section:0').hitTestable().evaluate().isEmpty;
+      page++
+    ) {
+      await tester.tap(previous);
+      await _settle(tester);
+    }
+    expect(_key('journal-section:0').hitTestable(), findsOneWidget);
+    expect(_key('journal-confirm-order').hitTestable(), findsOneWidget);
+    expect(campaignSnapshot(), snapshot);
+    expect(engine.console.revision.value, revision);
+    await _tap(tester, 'journal-cancel-order');
+    expect(campaignSnapshot(), snapshot);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final large in [false, true]) {
     testWidgets(
@@ -3737,7 +3877,7 @@ void main() {
     await _altShortcut(tester, LogicalKeyboardKey.digit1);
     await tester.sendKeyEvent(LogicalKeyboardKey.f1);
     await _settle(tester);
-    expect(find.text('A small movement. A long game.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('field-guide-title')), findsOneWidget);
     final dialogRevision = engine.console.revision.value;
     final dialogCommands = List<int>.of(harness.dispatched);
     for (final key in [
@@ -3747,7 +3887,7 @@ void main() {
     ]) {
       await _altShortcut(tester, key, focusGame: false);
     }
-    expect(find.text('A small movement. A long game.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('field-guide-title')), findsOneWidget);
     expect(engine.console.revision.value, dialogRevision);
     expect(harness.dispatched, dialogCommands);
     expect(campaignSnapshot(), before);

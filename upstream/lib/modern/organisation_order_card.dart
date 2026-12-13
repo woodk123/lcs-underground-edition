@@ -61,6 +61,7 @@ class OrganisationOrderCard extends StatelessWidget {
     required this.cancelPrepared,
     this.scrollHeading = false,
     this.onConfirm,
+    this.onEdit,
     this.onFinish,
     this.onQueueVisit,
     this.onCancel,
@@ -75,14 +76,21 @@ class OrganisationOrderCard extends StatelessWidget {
   final bool cancelPrepared;
   final bool scrollHeading;
   final VoidCallback? onConfirm;
+  final VoidCallback? onEdit;
   final VoidCallback? onFinish;
   final VoidCallback? onQueueVisit;
   final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
+    final enlarged = MediaQuery.textScalerOf(context).scale(12) > 13.5;
     final summaryStyle = JournalPalette.small.copyWith(
-      fontSize: 11,
+      fontSize: enlarged ? 11 : 13,
+      height: 1.2,
+    );
+    final commandStyle = JournalPalette.body.copyWith(
+      fontSize: enlarged ? 11 : 13,
+      fontWeight: FontWeight.w700,
       height: 1.2,
     );
     final heading = <Widget>[
@@ -91,7 +99,7 @@ class OrganisationOrderCard extends StatelessWidget {
         key: const ValueKey('journal-current-order'),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: JournalPalette.heading.copyWith(fontSize: 14),
+        style: JournalPalette.title.copyWith(fontSize: enlarged ? 15 : 18),
       ),
       Text(
         data.stateLabel,
@@ -99,36 +107,53 @@ class OrganisationOrderCard extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: JournalPalette.small.copyWith(
-          fontSize: 9.5,
-          height: 1.1,
+          fontSize: 11.5,
+          height: 1.2,
+          fontWeight: FontWeight.w700,
           color: data.prepared ? JournalPalette.binding : JournalPalette.olive,
         ),
       ),
       const SizedBox(height: 2),
     ];
-    return JournalSurface(
+    return Container(
       key: const ValueKey('journal-job-card'),
-      lined: true,
-      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: JournalPalette.card,
+        border: Border(
+          left: BorderSide(
+            color: data.prepared ? JournalPalette.binding : JournalPalette.ink,
+            width: 4,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(8, 2, 6, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.push_pin,
-                size: 18,
-                color: JournalPalette.brassDark,
-              ),
-              const SizedBox(width: 5),
               Expanded(
                 child: Text(
                   data.scope,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: JournalPalette.heading.copyWith(fontSize: 11),
+                  style: JournalPalette.small.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
+              if (onEdit != null)
+                FilledButton(
+                  key: const ValueKey('journal-change-task'),
+                  onPressed: onEdit,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(44, 31),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: commandStyle,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  child: const Text('Change task'),
+                ),
               IconButton(
                 key: const ValueKey('journal-order-details'),
                 tooltip: 'Order mechanics',
@@ -209,10 +234,7 @@ class OrganisationOrderCard extends StatelessWidget {
                   Text(
                     data.timing,
                     key: const ValueKey('journal-order-timing'),
-                    style: JournalPalette.small.copyWith(
-                      fontSize: 11,
-                      height: 1.2,
-                    ),
+                    style: summaryStyle,
                   ),
                   if (data.skillSummary case final skills?)
                     Padding(
@@ -256,10 +278,7 @@ class OrganisationOrderCard extends StatelessWidget {
                         horizontal: 6,
                         vertical: 3,
                       ),
-                      textStyle: JournalPalette.small.copyWith(
-                        fontSize: 11,
-                        height: 1.2,
-                      ),
+                      textStyle: commandStyle,
                     ),
                     icon: const Icon(Icons.check, size: 16),
                     label: const Text('Confirm order'),
@@ -270,16 +289,13 @@ class OrganisationOrderCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     key: const ValueKey('journal-finish-orders'),
                     onPressed: onFinish,
-                    style: FilledButton.styleFrom(
+                    style: OutlinedButton.styleFrom(
                       minimumSize: const Size(44, 34),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 3,
                       ),
-                      textStyle: JournalPalette.small.copyWith(
-                        fontSize: 11,
-                        height: 1.2,
-                      ),
+                      textStyle: commandStyle,
                     ),
                     icon: const Icon(Icons.check, size: 16),
                     label: const Text('Finish orders'),
@@ -311,10 +327,7 @@ class OrganisationOrderCard extends StatelessWidget {
                         horizontal: 6,
                         vertical: 3,
                       ),
-                      textStyle: JournalPalette.small.copyWith(
-                        fontSize: 11,
-                        height: 1.2,
-                      ),
+                      textStyle: commandStyle,
                     ),
                     icon: const Icon(Icons.close, size: 16),
                     label: Text(

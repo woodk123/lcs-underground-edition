@@ -22,7 +22,6 @@ import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/modern/crew_dossier.dart';
 import 'package:lcs_new_age/modern/crew_portrait.dart';
 import 'package:lcs_new_age/modern/direct_content.dart';
-import 'package:lcs_new_age/modern/journal_theme.dart';
 import 'package:lcs_new_age/modern/modern_app.dart';
 import 'package:lcs_new_age/modern/skill_help.dart';
 import 'package:lcs_new_age/modern/sleeper_profession_panel.dart';
@@ -31,6 +30,7 @@ import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 import 'test_support.dart';
+import 'support/journal_fonts.dart';
 
 Future<void> mountInspector(
   WidgetTester tester,
@@ -80,9 +80,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await ensureGameDataLoaded();
-    final journalFont = FontLoader(JournalPalette.serif)
-      ..addFont(rootBundle.load('fonts/journal/LibreBaskerville-Variable.ttf'));
-    await journalFont.load();
+    await loadJournalFonts();
   });
   setUp(() async {
     engine.console = Console();

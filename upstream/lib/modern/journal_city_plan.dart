@@ -3,14 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lcs_new_age/modern/journal_site_art.dart';
+import 'package:lcs_new_age/modern/journal_theme.dart';
 
-const _street = Color(0xFF32352F);
-const _pavement = Color(0xFF777B66);
-const _paper = Color(0xFFE5DDBB);
-const _ink = Color(0xFF302F23);
-const _blue = Color(0xFF76A9C6);
-const _red = Color(0xFFAA3025);
-const _gold = Color(0xFFC9A849);
+const _street = Color(0xFFE6DDC7);
+const _pavement = Color(0xFF746F60);
+const _paper = JournalPalette.page;
+const _ink = JournalPalette.ink;
+const _red = JournalPalette.binding;
+const _gold = Color(0xFFE3AD3F);
+const _focus = Color(0xFF005585);
 
 /// A known, source-provided destination. Geometry has no gameplay meaning.
 @immutable
@@ -37,7 +38,7 @@ class JournalMapPlace {
   final List<String> details;
 }
 
-/// Top-down notebook cartography with reusable painted district illustrations.
+/// A printed street plan with live, illustrated destination labels.
 ///
 /// Every selectable block comes from [places]. The decorative roofs and roads
 /// express neither actual geography nor travel distance. Selecting a block only
@@ -133,7 +134,7 @@ class _JournalCityPlanState extends State<JournalCityPlan> {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: _street,
-            border: Border.all(color: const Color(0xFF96885B), width: 2),
+            border: Border.all(color: _ink),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -149,8 +150,11 @@ class _JournalCityPlanState extends State<JournalCityPlan> {
   );
 
   Widget _toolbar() => Container(
-    color: _paper,
-    padding: const EdgeInsets.only(left: 9, right: 2),
+    decoration: const BoxDecoration(
+      color: _paper,
+      border: Border(bottom: BorderSide(color: _ink, width: 2)),
+    ),
+    padding: const EdgeInsets.only(bottom: 4),
     child: Row(
       children: [
         Expanded(
@@ -158,11 +162,7 @@ class _JournalCityPlanState extends State<JournalCityPlan> {
             widget.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
+            style: JournalPalette.title.copyWith(fontSize: 21),
           ),
         ),
         _tool('Zoom out', Icons.remove, _index ? null : () => _zoom(.8)),
@@ -181,7 +181,7 @@ class _JournalCityPlanState extends State<JournalCityPlan> {
       IconButton(
         tooltip: tooltip,
         onPressed: callback,
-        icon: Icon(icon, size: 17),
+        icon: Icon(icon, size: 20),
         color: _ink,
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 34, minHeight: 36),
@@ -269,8 +269,10 @@ class _JournalCityPlanState extends State<JournalCityPlan> {
     final selected = place.id == widget.selectedId;
     final border = selected
         ? _red
+        : place.queued
+        ? _gold
         : place.enabled
-        ? _blue
+        ? _ink
         : _pavement;
     return Tooltip(
       message: _description(place),
@@ -286,26 +288,16 @@ class _JournalCityPlanState extends State<JournalCityPlan> {
           ),
           side: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.focused)
-                ? const BorderSide(color: Colors.white, width: 4)
+                ? const BorderSide(color: _focus, width: 5)
                 : BorderSide(
-                    color: selected
-                        ? _red
-                        : place.queued
-                        ? _gold
-                        : border,
-                    width: selected ? 4 : 2,
+                    color: border,
+                    width: states.contains(WidgetState.hovered) || selected
+                        ? 4
+                        : 2,
                   ),
           ),
-          backgroundColor: WidgetStatePropertyAll(
-            selected
-                ? _red.withValues(alpha: .13)
-                : place.enabled
-                ? _blue.withValues(alpha: .12)
-                : Colors.black.withValues(alpha: .12),
-          ),
-          overlayColor: WidgetStatePropertyAll(
-            Colors.white.withValues(alpha: .15),
-          ),
+          backgroundColor: const WidgetStatePropertyAll(_paper),
+          overlayColor: const WidgetStatePropertyAll(JournalPalette.selected),
         ),
         child: Semantics(
           label: _description(place),
@@ -357,34 +349,36 @@ class _JournalCityPlanState extends State<JournalCityPlan> {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: _paper,
-                      border: Border.all(color: _ink),
+                      color: place.current ? _red : _gold,
+                      border: Border.all(color: _paper, width: 2),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       place.current ? Icons.my_location : Icons.flag,
                       size: 19,
-                      color: place.current ? _red : const Color(0xFF785C15),
+                      color: place.current ? _paper : _ink,
                     ),
                   ),
                 ),
               if (widget.showLabels)
                 Positioned(
-                  left: 3,
-                  right: 3,
-                  bottom: 3,
+                  left: 2,
+                  right: 2,
+                  bottom: 2,
                   child: Container(
-                    color: _paper.withValues(alpha: .96),
+                    color: border,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 5,
                       vertical: 4,
                     ),
                     child: DefaultTextStyle(
-                      style: TextStyle(
+                      style: JournalPalette.body.copyWith(
                         fontSize: 12 * labelScale,
-                        height: 1.1,
+                        height: 1.12,
                         fontWeight: FontWeight.w700,
-                        color: place.enabled ? _ink : const Color(0xFF67634E),
+                        color: !selected && place.queued
+                            ? _ink
+                            : JournalPalette.card,
                       ),
                       // Each word is a single line. Flutter's ordinary paragraph
                       // wrapping splits long words when the fitted lot is narrow.
@@ -473,18 +467,21 @@ class _JournalCityPlanState extends State<JournalCityPlan> {
   );
 
   Widget _legend() => Container(
-    color: _paper,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    decoration: const BoxDecoration(
+      color: _paper,
+      border: Border(top: BorderSide(color: _ink)),
+    ),
+    padding: const EdgeInsets.symmetric(vertical: 6),
     child: Wrap(
       spacing: 10,
       runSpacing: 3,
       children: [
-        _legendItem(_blue, 'Selectable'),
+        _legendItem(_ink, 'Selectable'),
         _legendItem(_red, 'Selected'),
         _legendItem(_gold, 'Queued'),
         Text(
           '${widget.places.length} known · Drag to pan',
-          style: const TextStyle(fontSize: 10, color: _ink),
+          style: JournalPalette.small.copyWith(fontSize: 11, color: _ink),
         ),
       ],
     ),
@@ -493,13 +490,12 @@ class _JournalCityPlanState extends State<JournalCityPlan> {
   Widget _legendItem(Color color, String label) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
-        width: 9,
-        height: 9,
-        decoration: BoxDecoration(border: Border.all(color: color, width: 2)),
-      ),
+      Container(width: 9, height: 9, color: color),
       const SizedBox(width: 4),
-      Text(label, style: const TextStyle(fontSize: 10, color: _ink)),
+      Text(
+        label,
+        style: JournalPalette.small.copyWith(fontSize: 11, color: _ink),
+      ),
     ],
   );
 }
@@ -550,14 +546,38 @@ class _DistrictArtwork extends StatelessWidget {
         maxWidth: bounds.maxWidth * 3,
         minHeight: bounds.maxWidth * 3,
         maxHeight: bounds.maxWidth * 3,
-        child: Image.asset(
-          'assets/modern/district_atlas_v1.webp',
-          width: bounds.maxWidth * 3,
-          height: bounds.maxWidth * 3,
-          fit: BoxFit.fill,
-          excludeFromSemantics: true,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+        child: ColorFiltered(
+          colorFilter: const ColorFilter.matrix([
+            .72,
+            .65,
+            .16,
+            0,
+            -68,
+            .29,
+            .75,
+            .12,
+            0,
+            -32,
+            .24,
+            .53,
+            .24,
+            0,
+            -22,
+            0,
+            0,
+            0,
+            1,
+            0,
+          ]),
+          child: Image.asset(
+            'assets/modern/district_atlas_v1.webp',
+            width: bounds.maxWidth * 3,
+            height: bounds.maxWidth * 3,
+            fit: BoxFit.fill,
+            excludeFromSemantics: true,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+          ),
         ),
       ),
     ),
@@ -566,139 +586,127 @@ class _DistrictArtwork extends StatelessWidget {
 
 class _PlanLayout {
   _PlanLayout(List<JournalMapPlace> places, Size viewport) {
-    final count = math.max(12, places.length);
-    final aspect = viewport.width / math.max(1, viewport.height);
-    columns = math.sqrt(count * aspect).round().clamp(3, 7);
-    rows = (count / columns).ceil();
-    size = Size(columns * 148.0 + 24, rows * 132.0 + 24);
-    final occupied = <int>{};
+    final count = places.length;
+    final aspect = (viewport.width / math.max(1, viewport.height)).clamp(
+      .5,
+      3.0,
+    );
+    // The five-district overview leaves the diagonal avenues clear. Smaller
+    // and larger sets use centered rows, never blank interactive-looking lots.
+    final columns = count == 5
+        ? 3
+        : math.sqrt(count * aspect * .85).round().clamp(2, 7);
+    final rows = count == 5 ? 3 : math.max(2, (count / columns).ceil());
+    final width = columns * 172.0;
+    final height = rows * 146.0;
+    size = Size(
+      math.max(width, height * aspect),
+      math.max(height, width / aspect),
+    );
     final ordered = [...places]..sort((a, b) => a.id.compareTo(b.id));
-    for (final place in ordered) {
-      var lot = _stableHash(place.id) % (columns * rows);
-      while (occupied.contains(lot)) {
-        lot = (lot + 1) % (columns * rows);
-      }
-      occupied.add(lot);
-      rects[place.id] = Rect.fromLTWH(
-        24 + (lot % columns) * 148.0,
-        24 + (lot ~/ columns) * 132.0,
-        124,
-        108,
+    for (var i = 0; i < count; i++) {
+      final slot = count == 5 ? i * 2 : i;
+      final row = slot ~/ columns;
+      final remaining = count - row * columns;
+      final rowStart = count == 5 ? 0.0 : math.max(0, columns - remaining) / 2;
+      final x = (slot % columns + .5 + rowStart) * size.width / columns;
+      final y = count <= columns
+          ? size.height / 2
+          : (row + .5) * size.height / rows;
+      rects[ordered[i].id] = Rect.fromCenter(
+        center: Offset(x, y),
+        width: 138,
+        height: 108,
       );
     }
   }
 
-  late final int columns, rows;
   late final Size size;
   final Map<String, Rect> rects = {};
 }
 
-int _stableHash(String value) {
-  var hash = 2166136261;
-  for (final unit in value.codeUnits) {
-    hash = ((hash ^ unit) * 16777619) & 0x7fffffff;
-  }
-  return hash;
-}
-
+/// Decorative street blocks, a river and bridges. This ink never creates
+/// destinations, routes or travel distances, and never uses campaign RNG.
 class _PlanPainter extends CustomPainter {
   _PlanPainter(this.layout);
   final _PlanLayout layout;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, Paint()..color = _street);
-    for (var row = 0; row < layout.rows; row++) {
-      for (var col = 0; col < layout.columns; col++) {
-        final block = Rect.fromLTWH(
-          24 + col * 148.0,
-          24 + row * 132.0,
-          124,
-          108,
-        );
-        final seed = _stableHash('$row:$col');
-        canvas.drawRect(
-          block.inflate(6),
-          Paint()..color = const Color(0xFF484D40),
-        );
-        canvas.drawRect(
-          block.inflate(3),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1
-            ..color = const Color(0xFF626650),
-        );
-        canvas.drawRect(block, Paint()..color = const Color(0xFF3C4237));
-        // Painted known places provide the detail. Filler blocks stay quiet.
-        if (layout.rects.values.contains(block)) continue;
-        // Small buildings form an original varied top-down block texture.
-        for (var by = 0; by < 2; by++) {
-          for (var bx = 0; bx < 2; bx++) {
-            final roof = Rect.fromLTWH(
-              block.left + 12 + bx * 56.0,
-              block.top + 12 + by * 47.0,
-              37 + ((seed >> (bx + by)) % 5).toDouble(),
-              30 + ((seed >> (bx * 2 + by)) % 4).toDouble(),
-            );
-            _roof(canvas, roof, (seed + bx * 7 + by * 13) % 6);
-          }
+
+    // Offset the street grid from the printed labels so even a town with
+    // only one known site reads as a city, rather than a menu of empty lots.
+    canvas.save();
+    canvas.rotate(-.14);
+    final blockInk = Paint();
+    const blocks = [
+      Color(0xFFD4CAB5),
+      Color(0xFFCDC3AD),
+      Color(0xFFD8CDB7),
+      Color(0xFFC9C9AF),
+    ];
+    final blockEdge = Paint()
+      ..color = const Color(0xFFBEB49D)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .55;
+    for (var y = 0; y < h + w * .15; y += 22) {
+      for (var x = -44; x < w + h * .15; x += 46) {
+        final block = Rect.fromLTWH(x.toDouble(), y.toDouble(), 41, 18);
+        final tone = ((x ~/ 46) * 17 + (y ~/ 22) * 7) % 15;
+        canvas.drawRect(block, blockInk..color = blocks[tone % 4]);
+        canvas.drawRect(block, blockEdge);
+        if (tone.isEven) {
+          canvas.drawLine(block.centerLeft, block.centerRight, blockEdge);
+        } else {
+          canvas.drawLine(block.topCenter, block.bottomCenter, blockEdge);
         }
       }
     }
-    final road = Paint()
-      ..color = const Color(0xFF4B4E41)
-      ..strokeWidth = 1;
-    for (var col = 0; col <= layout.columns; col++) {
-      final x = 12 + col * 148.0;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), road);
-    }
-    for (var row = 0; row <= layout.rows; row++) {
-      final y = 12 + row * 132.0;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), road);
-    }
-  }
+    canvas.restore();
 
-  void _roof(Canvas canvas, Rect roof, int tone) {
-    const shades = [
-      Color(0xFF535744),
-      Color(0xFF505A48),
-      Color(0xFF5D604F),
-      Color(0xFF4C5444),
-      Color(0xFF545E4E),
-      Color(0xFF605E47),
-    ];
-    canvas.drawRect(
-      roof.shift(const Offset(2, 3)),
-      Paint()..color = const Color(0xFF22291F),
+    final river = Path()
+      ..moveTo(w * .28, -30)
+      ..cubicTo(w * .17, h * .45, w * .79, h * .15, w * .64, h * .56)
+      ..cubicTo(w * .56, h * .85, w * .77, h * .73, w * .84, h + 32);
+    final pen = Paint()..style = PaintingStyle.stroke;
+    void stroke(Path line, Color color, double width) => canvas.drawPath(
+      line,
+      pen
+        ..color = color
+        ..strokeWidth = width,
     );
-    canvas.drawRect(roof, Paint()..color = shades[tone]);
-    canvas.drawRect(
-      roof.deflate(3),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = const Color(0xFF464B3B),
-    );
-    canvas.drawLine(
-      roof.topLeft,
-      roof.topRight,
-      Paint()
-        ..strokeWidth = 2
-        ..color = const Color(0xFF71745E),
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(roof.left + 8, roof.top + 8, 6, 5),
-      Paint()..color = const Color(0xFF454B40),
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(roof.right - 9, roof.bottom - 10, 4, 6),
-      Paint()..color = const Color(0xFF72745B),
-    );
+    stroke(river, const Color(0xFF918F7B), 37);
+    stroke(river, _paper, 34);
+    stroke(river, const Color(0xFF97AEA6), 29);
+
+    final avenues = Path()
+      ..moveTo(-10, h * .07)
+      ..lineTo(w * .48, h * .44)
+      ..lineTo(w + 10, h * .36)
+      ..moveTo(w * .73, -10)
+      ..lineTo(w * .52, h * .55)
+      ..lineTo(w * .54, h + 10)
+      ..moveTo(-10, h * .76)
+      ..lineTo(w + 10, h * .58);
+    stroke(avenues, const Color(0xFF998E76), 10);
+    stroke(avenues, _paper, 8);
+    stroke(avenues, const Color(0xFFC39168), 1.5);
+
+    final shadow = Paint()..color = const Color(0x66362D20);
+    for (final block in layout.rects.values) {
+      canvas.drawRect(block.shift(const Offset(3, 4)), shadow);
+      canvas.drawRect(block.inflate(1.5), blockInk..color = _paper);
+    }
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_PlanPainter oldDelegate) =>
-      oldDelegate.layout.columns != layout.columns ||
-      oldDelegate.layout.rows != layout.rows ||
+      oldDelegate.layout.size != layout.size ||
       !mapEquals(oldDelegate.layout.rects, layout.rects);
 }

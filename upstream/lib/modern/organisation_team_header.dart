@@ -1,6 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:lcs_new_age/modern/journal_theme.dart';
 
+/// Print a two-ink skyline when there are fewer crew than columns to fill.
+/// It is scenery only. The city plan next to it owns every destination.
+class OrganisationSkyline extends StatelessWidget {
+  const OrganisationSkyline({super.key, required this.height});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: ColorFiltered(
+      colorFilter: const ColorFilter.matrix([
+        1.8,
+        1.2,
+        .3,
+        0,
+        -72,
+        .6,
+        .5,
+        .1,
+        0,
+        -24,
+        .38,
+        .25,
+        .1,
+        0,
+        -12,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ]),
+      child: Image.asset(
+        'assets/modern/city_panorama.webp',
+        fit: BoxFit.cover,
+        alignment: const Alignment(0, -.75),
+        excludeFromSemantics: true,
+      ),
+    ),
+  );
+}
+
 /// Team identity and counters prepared by the journal. The journal owns the
 /// selected actor, source-reader interpretation and crew/skills toggle state.
 class OrganisationTeamHeaderView extends StatelessWidget {
@@ -29,9 +71,9 @@ class OrganisationTeamHeaderView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return JournalSurface(
-      inset: true,
-      padding: const EdgeInsets.all(5),
+    final enlarged = MediaQuery.textScalerOf(context).scale(12) > 13.5;
+    return Padding(
+      padding: const EdgeInsets.only(top: 1),
       child: LayoutBuilder(
         builder: (context, bounds) {
           final inlineCounters = compact && bounds.maxWidth >= 240;
@@ -50,9 +92,9 @@ class OrganisationTeamHeaderView extends StatelessWidget {
                         key: const ValueKey('journal-team-name'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: JournalPalette.heading.copyWith(
-                          fontSize: 14,
-                          height: 1.15,
+                        style: JournalPalette.title.copyWith(
+                          fontSize: enlarged ? 16 : 21,
+                          height: 1.2,
                         ),
                       ),
                     ),
@@ -90,7 +132,7 @@ class OrganisationTeamHeaderView extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: compact ? 2 : 3),
+              const Divider(color: JournalPalette.ink, thickness: 2, height: 8),
               if (actor != null)
                 actor!._withCompact(compact)
               else
@@ -130,9 +172,17 @@ class OrganisationTeamHeaderView extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: JournalPalette.brassDark),
+            Icon(icon, size: 15, color: JournalPalette.ink),
             const SizedBox(width: 4),
-            Flexible(child: Text(value, style: JournalPalette.body)),
+            Flexible(
+              child: Text(
+                value,
+                style: JournalPalette.body.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.25,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -153,6 +203,7 @@ class OrganisationTeamActorView extends StatelessWidget {
     required this.statusWarning,
     required this.portrait,
     required this.onInspect,
+    this.featured = false,
     this.compact = false,
   });
 
@@ -164,6 +215,7 @@ class OrganisationTeamActorView extends StatelessWidget {
   final bool statusWarning;
   final Widget portrait;
   final VoidCallback onInspect;
+  final bool featured;
   final bool compact;
 
   OrganisationTeamActorView _withCompact(bool value) => value == compact
@@ -178,12 +230,15 @@ class OrganisationTeamActorView extends StatelessWidget {
           statusWarning: statusWarning,
           portrait: portrait,
           onInspect: onInspect,
+          featured: featured,
           compact: value,
         );
 
   @override
   Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: featured
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start,
     children: [
       MergeSemantics(
         child: Semantics(
@@ -196,7 +251,7 @@ class OrganisationTeamActorView extends StatelessWidget {
           ),
         ),
       ),
-      const SizedBox(width: 7),
+      const SizedBox(width: 10),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,8 +265,8 @@ class OrganisationTeamActorView extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: JournalPalette.heading.copyWith(
-                  fontSize: 14,
-                  height: 1.2,
+                  fontSize: featured ? 20 : 16,
+                  height: featured ? 1.35 : 1.2,
                 ),
               ),
             ),
@@ -223,8 +278,8 @@ class OrganisationTeamActorView extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: JournalPalette.small.copyWith(
-                  fontSize: 10.5,
-                  height: 1.15,
+                  fontSize: featured && compact ? 14 : 12,
+                  height: featured && compact ? 1.35 : 1.15,
                 ),
               ),
             ),
@@ -259,8 +314,9 @@ class OrganisationTeamActorView extends StatelessWidget {
                               ? TextOverflow.visible
                               : TextOverflow.ellipsis,
                           style: JournalPalette.small.copyWith(
-                            fontSize: 10.5,
-                            height: 1.15,
+                            fontSize: featured && compact ? 14 : 12,
+                            height: featured && compact ? 1.35 : 1.15,
+                            fontWeight: FontWeight.w600,
                             color: statusWarning
                                 ? JournalPalette.danger
                                 : JournalPalette.ink,

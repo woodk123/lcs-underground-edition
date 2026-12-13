@@ -90,7 +90,7 @@ class JournalPreferencesControls extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Compact uses smaller illustrations and closer rows. Reading size stays the same.',
+          'Compact shrinks pictures and row spacing. Text stays the same size.',
           style: JournalPalette.small,
         ),
         const SizedBox(height: 12),
@@ -101,7 +101,7 @@ class JournalPreferencesControls extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: const Text('Show explanations'),
             subtitle: const Text(
-              'Show introductory descriptions. Values, costs, warnings and keyboard shortcuts stay visible.',
+              'Show introductions and tips. Costs, warnings and shortcuts are always visible.',
             ),
             value: values.showGuidance,
             onChanged: (value) =>

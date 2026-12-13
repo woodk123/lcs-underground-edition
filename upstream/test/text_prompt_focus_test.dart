@@ -141,7 +141,7 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.f1);
     await tester.pumpAndSettle();
-    expect(find.text('A small movement. A long game.'), findsNothing);
+    expect(find.byKey(const ValueKey('field-guide-title')), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(engine.console.textInput, isTrue);
@@ -169,7 +169,7 @@ void main() {
     final revision = engine.console.revision.value;
     await tester.sendKeyEvent(LogicalKeyboardKey.f1);
     await tester.pumpAndSettle();
-    expect(find.text('A small movement. A long game.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('field-guide-title')), findsOneWidget);
     expect(engine.console.textInputValue, 'Alice');
     expect(engine.console.revision.value, revision);
     await tester.tap(find.text('Back to the game'));

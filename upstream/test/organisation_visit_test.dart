@@ -28,6 +28,7 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 import 'package:lcs_new_age/vehicles/vehicle.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 
+import 'support/journal_fonts.dart';
 import 'test_support.dart';
 
 class _VisitHarness {
@@ -119,11 +120,7 @@ void main() {
   setUpAll(() async {
     await ensureGameDataLoaded();
     fixture = await File('test/saves/felix_1_0.json').readAsString();
-    final serif = FontLoader('JournalSerif');
-    serif.addFont(
-      rootBundle.load('fonts/journal/LibreBaskerville-Variable.ttf'),
-    );
-    await serif.load();
+    await loadJournalFonts();
   });
   setUp(() {
     journalReadingScale.value = 1;

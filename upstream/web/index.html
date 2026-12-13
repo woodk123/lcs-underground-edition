@@ -20,7 +20,7 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Liberal Crime Squad: New Age — The Underground Edition">
-  <meta name="theme-color" content="#4a241e">
+  <meta name="theme-color" content="#171714">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- iOS meta tags & icons -->
@@ -38,21 +38,32 @@
 
 <body>
   <style>
-    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#29251d; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#171714; }
     /* Clip accessibility overflow without creating a scroll container: focus
        navigation must not shift the canvas. Internal Flutter scroll views and
        the full ARIA strings remain intact. */
     flutter-view { overflow:clip; }
-    #boot { position:fixed; inset:0; display:grid; place-content:center; text-align:center; padding:16px; box-sizing:border-box;
-      font:15px/1.6 Georgia,serif; color:#e9e6cd; background:#29251d; }
-    #boot strong { font-size:26px; letter-spacing:-.5px; }
-    #boot p { color:#d5d0b6; }
-    #boot .bar { width:180px; height:3px; background:#625431; margin:12px auto; overflow:hidden; }
-    #boot .bar:after { content:''; display:block; width:70px; height:3px; background:#e1d5a7; animation:load 1.5s ease-in-out infinite alternate; }
-    @keyframes load { to { transform:translateX(110px); } }
+    #boot {
+      position:fixed; inset:0; display:grid; place-content:center; justify-items:center;
+      font: bold 14px/1.4 Arial,sans-serif; color:#f3ebd8; background:#171714;
+    }
+    #boot strong {
+      font: 900 clamp(20px,4vw,44px)/1 Arial,sans-serif; letter-spacing:-.04em;
+      text-transform:uppercase; border-block:3px solid; padding:.2em 0; margin:20px 0 12px;
+    }
+    #boot small { text-transform:uppercase; letter-spacing:.2em; }
+    #boot .bar { width:100%; height:5px; background:#403e36; margin:22px 0 10px; overflow:hidden; }
+    #boot .bar:after { content:''; display:block; width:35%; height:100%; background:#ef472b; animation:load 1.3s ease-in-out infinite alternate; }
+    @keyframes load { to { transform:translateX(186%); } }
     @media(prefers-reduced-motion:reduce) { #boot .bar:after { animation:none; } }
   </style>
-  <div id="boot" role="status"><strong>Liberal Crime Squad: New Age</strong><p>The Underground Edition</p><p>Preparing your next chapter…</p><div class="bar"></div></div>
+  <div id="boot" role="status">
+    <img src="modern_app_icon.png" width="68" height="68" alt="">
+    <strong>Liberal Crime Squad</strong>
+    <small>New Age &nbsp; / &nbsp; The Underground Edition</small>
+    <div class="bar"></div>
+    Loading campaign files&hellip;
+  </div>
   <noscript>This game needs JavaScript enabled to run.</noscript>
   <script>window.addEventListener('flutter-first-frame', function(){ document.getElementById('boot')?.remove(); });</script>
   <script src="flutter_bootstrap.js" async></script>

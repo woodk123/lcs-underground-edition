@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lcs_new_age/gamestate/time.dart';
+import 'package:lcs_new_age/modern/journal_preferences.dart';
 import 'package:lcs_new_age/modern/journal_recruitment.dart';
 import 'package:lcs_new_age/modern/journal_theme.dart';
 import 'package:lcs_new_age/modern/movement_daily_plan.dart';
@@ -139,314 +140,400 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
     final snapshot = widget.snapshot;
     final controller = widget.controller;
     final query = controller.search.text.trim().toLowerCase();
-    final visible = snapshot.people.where(
-      (person) =>
-          person.matches(controller.filter) &&
-          (query.isEmpty || person.contains(query)),
-    );
-    final selected = snapshot.people
-        .where((person) => person.id == controller.selectedId)
-        .firstOrNull;
+    // Keep source order within each group. Never rearrange the campaign pool.
+    final visible = [
+      for (final group in const [
+        DailyPlanFilter.needsOrder,
+        DailyPlanFilter.assigned,
+        DailyPlanFilter.unavailable,
+      ])
+        if (controller.filter == DailyPlanFilter.all ||
+            controller.filter == group)
+          for (final person in snapshot.people)
+            if (person.matches(group) &&
+                (query.isEmpty || person.contains(query)))
+              person,
+    ];
+    // Keep an explicit selection across searches, but never offer actions for
+    // someone the current filter hides. Clearing the filter restores the pick.
+    final selected =
+        visible
+            .where((person) => person.id == controller.selectedId)
+            .firstOrNull ??
+        visible.singleOrNull;
+    // A new movement may consist of just its founder. Keep the board close
+    // around small rosters, but don't resize it as the player types a query.
+    final smallRoster = snapshot.people.length <= 4;
     return DefaultTextStyle.merge(
-      style: JournalPalette.small,
+      style: JournalPalette.body,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  container: true,
-                  namesRoute: true,
-                  child: const Text(
-                    'Daily plan',
-                    style: JournalPalette.heading,
-                  ),
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('daily-plan-close'),
-                tooltip: 'Close daily plan',
-                autofocus: true,
-                onPressed: widget.onClose,
-                icon: const Icon(
-                  Icons.close,
-                  semanticLabel: 'Close daily plan',
-                ),
-              ),
-            ],
-          ),
-          Text(
-            '${snapshot.date.day} ${getMonth(snapshot.date.month)} ${snapshot.date.year} · Living crew and sleeper agents',
-          ),
-          const SizedBox(height: 6),
-          TextField(
-            key: const ValueKey('daily-plan-search'),
-            controller: controller.search,
-            decoration: const InputDecoration(
-              labelText: 'Search daily plan',
-              prefixIcon: Icon(Icons.search),
-              isDense: true,
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 2,
-            children: [
-              for (final filter in DailyPlanFilter.values)
-                ChoiceChip(
-                  key: ValueKey('daily-plan-filter:${filter.name}'),
-                  label: Text(
-                    '${dailyPlanFilterLabel(filter)} (${snapshot.count(filter)})',
-                  ),
-                  selected: controller.filter == filter,
-                  onSelected: (_) => controller.selectFilter(filter),
-                ),
-            ],
-          ),
-          if (controller.filter == DailyPlanFilter.needsOrder)
-            const Text(
-              'Available active crew currently Laying Low. Leaving this order in place can be intentional.',
-            ),
-          const Divider(),
-          Expanded(
+          _masthead(),
+          const Divider(thickness: 4, height: 8, color: JournalPalette.ink),
+          _filters(),
+          _overview(),
+          const Divider(thickness: 1, height: 1, color: JournalPalette.ink),
+          Flexible(
             child: Scrollbar(
               controller: _scroll,
               thumbVisibility: true,
               child: ListView(
+                shrinkWrap: smallRoster,
                 key: const ValueKey('daily-plan-list'),
                 controller: _scroll,
-                padding: const EdgeInsets.only(right: 10),
+                // Give the last row space to clear the fixed action strip,
+                // including at fractional reading sizes.
+                padding: const EdgeInsets.only(right: 10, bottom: 12),
                 children: [
+                  if (controller.showMeetings) _meetings(),
                   if (visible.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Text('No people match this view.'),
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        children: [
+                          const Text('No people match this view.'),
+                          if (query.isNotEmpty ||
+                              controller.filter != DailyPlanFilter.all)
+                            TextButton(
+                              key: const ValueKey('daily-plan-reset'),
+                              onPressed: () {
+                                controller.search.clear();
+                                controller.selectFilter(DailyPlanFilter.all);
+                              },
+                              child: const Text('Show everyone'),
+                            ),
+                        ],
+                      ),
                     ),
-                  for (final person in visible) _person(person),
-                  TextButton.icon(
-                    key: const ValueKey('daily-plan-meetings'),
-                    onPressed: controller.toggleMeetings,
-                    icon: Icon(
-                      controller.showMeetings
-                          ? Icons.expand_less
-                          : Icons.expand_more,
-                    ),
-                    label: Text(
-                      'Recruitment meetings (${snapshot.meetings.length})',
-                    ),
-                  ),
-                  if (controller.showMeetings) ...[
-                    Text(
-                      snapshot.meetingsPaused
-                          ? 'Follow-ups are paused while the organisation is disbanding.'
-                          : 'Follow-ups run after daily work, independently of daily Recruiting orders.',
-                    ),
-                    if (snapshot.meetings.isEmpty)
-                      const Text('No recruitment follow-ups pending.'),
-                    for (final meeting in snapshot.meetings) _meeting(meeting),
-                  ],
+                  for (final person in visible)
+                    _person(person, selected == person),
                 ],
               ),
             ),
           ),
-          const Divider(),
+          const Divider(thickness: 2, height: 8, color: JournalPalette.ink),
           if (selected != null) _actions(selected),
           if (widget.navigationUnavailableReason != null)
-            Text(widget.navigationUnavailableReason!),
+            Text(
+              widget.navigationUnavailableReason!,
+              style: JournalPalette.small.copyWith(
+                color: JournalPalette.danger,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _person(MovementDailyPlanPerson person) {
+  Widget _masthead() {
+    final date = widget.snapshot.date;
+    return Row(
+      children: [
+        Semantics(
+          container: true,
+          namesRoute: true,
+          child: Text(
+            'Daily plan',
+            style: JournalPalette.title.copyWith(fontSize: 30),
+          ),
+        ),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Text(
+            '${date.day} ${getMonth(date.month)} ${date.year} · Living crew and sleeper agents',
+            style: JournalPalette.small,
+          ),
+        ),
+        IconButton(
+          key: const ValueKey('daily-plan-close'),
+          tooltip: 'Close daily plan',
+          autofocus: true,
+          onPressed: widget.onClose,
+          icon: const Icon(Icons.close, semanticLabel: 'Close daily plan'),
+        ),
+      ],
+    );
+  }
+
+  Widget _filters() {
     final controller = widget.controller;
-    final expanded = controller.expandedIds.contains(person.id);
-    final selected = controller.selectedId == person.id;
+    final search = TextField(
+      key: const ValueKey('daily-plan-search'),
+      controller: controller.search,
+      decoration: InputDecoration(
+        labelText: 'Search daily plan',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: controller.search.text.isEmpty
+            ? null
+            : IconButton(
+                key: const ValueKey('daily-plan-clear'),
+                tooltip: 'Clear search',
+                onPressed: controller.search.clear,
+                icon: const Icon(Icons.close, size: 18),
+              ),
+        isDense: true,
+        border: const OutlineInputBorder(),
+      ),
+    );
+    final filters = Wrap(
+      spacing: 4,
+      children: [
+        for (final filter in DailyPlanFilter.values)
+          ChoiceChip(
+            key: ValueKey('daily-plan-filter:${filter.name}'),
+            label: Text(
+              '${dailyPlanFilterLabel(filter)} (${widget.snapshot.count(filter)})',
+            ),
+            labelStyle: JournalPalette.body.copyWith(
+              fontWeight: FontWeight.w700,
+              color: controller.filter == filter
+                  ? JournalPalette.card
+                  : JournalPalette.ink,
+            ),
+            shape: const RoundedRectangleBorder(),
+            side: BorderSide.none,
+            selectedColor: JournalPalette.ink,
+            backgroundColor: Colors.transparent,
+            showCheckmark: false,
+            selected: controller.filter == filter,
+            onSelected: (_) => controller.selectFilter(filter),
+          ),
+      ],
+    );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: JournalSurface(
-        inset: selected,
-        padding: EdgeInsets.zero,
-        child: Material(
-          color: selected
-              ? JournalPalette.brass.withValues(alpha: .22)
-              : Colors.transparent,
-          child: Semantics(
-            label: 'Select daily plan for ${person.name}',
-            button: true,
-            selected: selected,
-            child: InkWell(
-              key: ValueKey('daily-plan-person:${person.id}'),
-              onTap: () => controller.selectPerson(person.id),
-              child: Semantics(
-                container: true,
-                explicitChildNodes: true,
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: selected
-                          ? JournalPalette.brassDark
-                          : Colors.transparent,
-                      width: 2,
+      padding: const EdgeInsets.only(top: 10),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          if (bounds.maxWidth < 720 * scale) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [search, filters],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: search),
+              const SizedBox(width: 12),
+              filters,
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _overview() {
+    final plan = widget.snapshot;
+    final controller = widget.controller;
+    final idle = plan.count(DailyPlanFilter.needsOrder);
+    final assigned = plan.count(DailyPlanFilter.assigned);
+    final available = idle + assigned;
+    final injuries = plan.people.where(_hasCondition).length;
+    final visits = plan.people
+        .where((person) => person.queuedVisit)
+        .map((person) => person.squadId)
+        .toSet()
+        .length;
+    final atRisk = plan.meetings
+        .where((meeting) => meeting.venueWarning != null)
+        .length;
+    final summary = available == 0
+        ? 'No one available for orders'
+        : idle == 0
+        ? 'Everyone available has an order'
+        : '$assigned of $available assigned · $idle laying low';
+    final facts = [
+      if (injuries > 0) '$injuries with health concerns',
+      if (visits > 0)
+        '$visits squad ${visits == 1 ? 'visit' : 'visits'} queued',
+      if (plan.meetings.isNotEmpty && plan.meetingsPaused)
+        'Meetings paused'
+      else if (atRisk > 0)
+        '$atRisk ${atRisk == 1 ? 'meeting' : 'meetings'} at risk',
+    ];
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 14,
+                children: [
+                  Text(
+                    summary,
+                    key: const ValueKey('daily-plan-summary'),
+                    style: JournalPalette.body.copyWith(
+                      color: idle == 0
+                          ? JournalPalette.olive
+                          : JournalPalette.binding,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  if (facts.isNotEmpty)
+                    Text(
+                      facts.join(' · '),
+                      key: const ValueKey('daily-plan-alerts'),
+                      style: JournalPalette.small,
+                    ),
+                ],
+              ),
+              if (controller.filter == DailyPlanFilter.needsOrder)
+                const Text(
+                  'Available active crew currently Laying Low. Leaving this order in place can be intentional.',
+                  style: JournalPalette.small,
+                )
+              else if (idle > 0 &&
+                  controller.filter == DailyPlanFilter.all &&
+                  widget.navigationUnavailableReason == null &&
+                  JournalPreferences.of(context).showGuidance)
+                const Text(
+                  'Choose Assign order to browse jobs, or keep Laying Low.',
+                  style: JournalPalette.small,
+                ),
+            ],
+          ),
+        ),
+        TextButton.icon(
+          key: const ValueKey('daily-plan-meetings'),
+          onPressed: () {
+            controller.toggleMeetings();
+            if (controller.showMeetings && _scroll.hasClients) {
+              _scroll.jumpTo(0);
+            }
+          },
+          icon: Icon(
+            controller.showMeetings ? Icons.expand_less : Icons.expand_more,
+          ),
+          label: Text('Recruitment meetings (${plan.meetings.length})'),
+        ),
+      ],
+    );
+  }
+
+  Widget _meetings() {
+    final snapshot = widget.snapshot;
+    return Container(
+      color: JournalPalette.inset,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            snapshot.meetingsPaused
+                ? 'Follow-ups are paused while the organisation is disbanding.'
+                : 'Follow-ups run after daily work, independently of daily Recruiting orders.',
+          ),
+          if (snapshot.meetings.isEmpty)
+            const Text('No recruitment follow-ups pending.'),
+          for (final meeting in snapshot.meetings) _meeting(meeting),
+        ],
+      ),
+    );
+  }
+
+  bool _hasCondition(MovementDailyPlanPerson person) =>
+      person.condition != 'No recorded injuries';
+
+  Widget _person(MovementDailyPlanPerson person, bool selected) {
+    final controller = widget.controller;
+    final expanded = controller.expandedIds.contains(person.id);
+    final detailsLabel =
+        '${expanded ? 'Hide' : 'Show'} daily plan details for ${person.name}';
+    return Material(
+      key: ValueKey('daily-plan-row:${person.id}'),
+      color: selected
+          ? JournalPalette.brass.withValues(alpha: .22)
+          : Colors.transparent,
+      child: Semantics(
+        label: 'Select daily plan for ${person.name}',
+        button: true,
+        selected: selected,
+        child: InkWell(
+          key: ValueKey('daily-plan-person:${person.id}'),
+          onTap: () => controller.selectPerson(person.id),
+          child: Semantics(
+            container: true,
+            explicitChildNodes: true,
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  left: BorderSide(
+                    color: selected
+                        ? JournalPalette.binding
+                        : Colors.transparent,
+                    width: 4,
+                  ),
+                  bottom: const BorderSide(color: JournalPalette.rule),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(10, 10, 24, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: ExcludeSemantics(
-                              child: widget.portraitBuilder(person.id),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      ExcludeSemantics(
+                        child: widget.portraitBuilder(person.id),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 4,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        person.name,
-                                        style: JournalPalette.heading,
-                                      ),
-                                    ),
-                                    if (selected)
-                                      const Icon(
-                                        Icons.check_circle,
-                                        color: JournalPalette.brassDark,
-                                        semanticLabel: 'Selected',
-                                      ),
-                                  ],
-                                ),
-                                if (widget.snapshot.currentPersonId ==
-                                    person.id)
-                                  const Text(
-                                    'Current actor',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                Flexible(
+                                  child: Text(
+                                    person.name,
+                                    style: JournalPalette.heading,
                                   ),
-                                if (person.unavailable ||
-                                    person.needsOrder ||
-                                    person.sleeper ||
-                                    person.condition != 'No recorded injuries')
-                                  Wrap(
-                                    spacing: 10,
-                                    runSpacing: 2,
-                                    children: [
-                                      if (person.unavailable ||
-                                          person.needsOrder)
-                                        Text(
-                                          person.unavailable
-                                              ? 'Unavailable · ${person.status}'
-                                              : 'Needs order',
-                                          key: ValueKey(
-                                            'daily-plan-exception:${person.id}',
-                                          ),
-                                          style: TextStyle(
-                                            color: person.unavailable
-                                                ? JournalPalette.danger
-                                                : JournalPalette.brassDark,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        )
-                                      else if (person.sleeper)
-                                        Text(person.status),
-                                      if (person.condition !=
-                                          'No recorded injuries')
-                                        Text(
-                                          person.condition,
-                                          key: ValueKey(
-                                            'daily-plan-condition:${person.id}',
-                                          ),
-                                          style: const TextStyle(
-                                            color: JournalPalette.danger,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                const SizedBox(height: 3),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Icon(
-                                      Icons.assignment_outlined,
-                                      size: 15,
-                                      color: JournalPalette.olive,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Expanded(
-                                      child: Text(
-                                        person.effectiveOrder,
-                                        key: ValueKey(
-                                          'daily-plan-assignment:${person.id}',
-                                        ),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
                                 ),
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 20),
-                                  child: Text(person.location),
-                                ),
-                                if (person.meetings.isNotEmpty)
-                                  Text(
-                                    'Recruitment follow-ups: ${person.meetings.length}',
+                                if (selected) ...[
+                                  const SizedBox(width: 6),
+                                  const Icon(
+                                    Icons.check_circle,
+                                    size: 17,
+                                    color: JournalPalette.binding,
+                                    semanticLabel: 'Selected',
                                   ),
+                                ],
                               ],
                             ),
-                          ),
-                          IconButton(
-                            key: ValueKey('daily-plan-details:${person.id}'),
-                            tooltip:
-                                '${expanded ? 'Hide' : 'Show'} daily plan details for ${person.name}',
-                            onPressed: () =>
-                                controller.toggleDetails(person.id),
-                            icon: Icon(
-                              expanded ? Icons.expand_less : Icons.expand_more,
-                              semanticLabel:
-                                  '${expanded ? 'Hide' : 'Show'} daily plan details for ${person.name}',
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (expanded) ...[
-                        const Divider(),
-                        Text(
-                          'Personal order: ${person.personalOrder}${person.sleeper ? ' (sleeper standing order)' : ''}',
+                            Text(person.location, style: JournalPalette.small),
+                            if (widget.snapshot.currentPersonId == person.id)
+                              Text(
+                                'Current actor',
+                                style: JournalPalette.small.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                          ],
                         ),
-                        Text('Squad: ${person.squadName ?? 'Outside squads'}'),
-                        Text('Status: ${person.status} · ${person.condition}'),
-                        if (person.squadOrder != null) ...[
-                          Text(
-                            'Squad order overrides personal work: ${person.squadOrder}',
-                          ),
-                          const Text(
-                            'Departure is checked when the day runs, including access, transport and funds.',
-                          ),
-                        ],
-                        if (person.availabilityReason != null)
-                          Text(person.availabilityReason!),
-                        Text(person.medicalDetails),
-                        for (final meeting in person.meetings)
-                          _meeting(meeting),
-                      ],
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(flex: 5, child: _assignment(person)),
+                      const SizedBox(width: 8),
+                      _quickAction(person),
+                      const SizedBox(width: 6),
+                      IconButton(
+                        key: ValueKey('daily-plan-details:${person.id}'),
+                        tooltip: detailsLabel,
+                        onPressed: () => controller.toggleDetails(person.id),
+                        icon: Icon(
+                          expanded ? Icons.expand_less : Icons.expand_more,
+                          semanticLabel: detailsLabel,
+                        ),
+                      ),
                     ],
                   ),
-                ),
+                  if (expanded) _details(person, selected),
+                ],
               ),
             ),
           ),
@@ -454,6 +541,115 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
       ),
     );
   }
+
+  Widget _assignment(MovementDailyPlanPerson person) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        person.effectiveOrder,
+        key: ValueKey('daily-plan-assignment:${person.id}'),
+        style: JournalPalette.body.copyWith(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      if (person.unavailable || person.needsOrder)
+        Text(
+          person.unavailable ? 'Unavailable · ${person.status}' : 'Needs order',
+          key: ValueKey('daily-plan-exception:${person.id}'),
+          style: JournalPalette.small.copyWith(
+            color: person.unavailable
+                ? JournalPalette.danger
+                : JournalPalette.binding,
+            fontWeight: FontWeight.w700,
+          ),
+        )
+      else if (person.sleeper)
+        Text(person.status, style: JournalPalette.small),
+      if (_hasCondition(person))
+        Text(
+          person.condition,
+          key: ValueKey('daily-plan-condition:${person.id}'),
+          style: JournalPalette.small.copyWith(
+            color: JournalPalette.danger,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      if (person.meetings.isNotEmpty)
+        Text(
+          'Recruitment follow-ups: ${person.meetings.length}',
+          style: JournalPalette.small,
+        ),
+    ],
+  );
+
+  // Each shortcut only requests the original destination for this person.
+  // The journal validates the reader and actor before it opens anything.
+  Widget _quickAction(MovementDailyPlanPerson person) {
+    final (destination, label) = person.unavailable
+        ? (DailyPlanDestination.profile, 'See profile')
+        : person.squadOrder != null
+        ? (DailyPlanDestination.squad, 'See squad')
+        : (
+            DailyPlanDestination.orders,
+            person.needsOrder ? 'Assign order' : 'Change order',
+          );
+    final enabled =
+        widget.navigationUnavailableReason == null &&
+        (destination != DailyPlanDestination.orders ||
+            person.orderUnavailableReason == null);
+    void open() {
+      if (!mounted) return;
+      widget.controller.selectPerson(person.id);
+      widget.onRequest((personId: person.id, destination: destination));
+    }
+
+    final key = ValueKey('daily-plan-quick:${person.id}');
+    final text = Text(label, semanticsLabel: '$label for ${person.name}');
+    return SizedBox(
+      width: MediaQuery.textScalerOf(context).scale(126),
+      child: person.needsOrder
+          ? FilledButton(
+              key: key,
+              onPressed: enabled ? open : null,
+              child: text,
+            )
+          : OutlinedButton(
+              key: key,
+              onPressed: enabled ? open : null,
+              child: text,
+            ),
+    );
+  }
+
+  Widget _details(MovementDailyPlanPerson person, bool selected) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(color: JournalPalette.rule),
+        Text(
+          'Personal order: ${person.personalOrder}${person.sleeper ? ' (sleeper standing order)' : ''}',
+        ),
+        Text('Squad: ${person.squadName ?? 'Outside squads'}'),
+        Text('Status: ${person.status} · ${person.condition}'),
+        if (person.squadOrder != null) ...[
+          Text('Squad order overrides personal work: ${person.squadOrder}'),
+          const Text(
+            'Departure is checked when the day runs, including access, transport and funds.',
+          ),
+        ],
+        if (person.availabilityReason != null && !selected)
+          Text(person.availabilityReason!),
+        Text(
+          person.medicalDetails.startsWith('${person.condition}\n')
+              ? person.medicalDetails.substring(person.condition.length + 1)
+              : person.medicalDetails,
+        ),
+        for (final meeting in person.meetings) _meeting(meeting),
+      ],
+    ),
+  );
 
   Widget _actions(MovementDailyPlanPerson person) {
     final navigationEnabled = widget.navigationUnavailableReason == null;
@@ -461,69 +657,77 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Selected: ${person.name}',
-          key: const ValueKey('daily-plan-selected'),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
+        Row(
           children: [
-            Tooltip(
-              message: 'Orders for ${person.name}',
-              excludeFromSemantics: true,
-              child: OutlinedButton(
-                key: ValueKey('daily-plan-orders:${person.id}'),
-                onPressed: navigationEnabled && orderReason == null
-                    ? () => widget.onRequest((
-                        personId: person.id,
-                        destination: DailyPlanDestination.orders,
-                      ))
-                    : null,
-                child: Text(
-                  'Orders',
-                  semanticsLabel: 'Orders for ${person.name}',
-                ),
+            Expanded(
+              child: Text(
+                'Selected: ${person.name}',
+                key: const ValueKey('daily-plan-selected'),
+                style: JournalPalette.heading,
               ),
             ),
-            Tooltip(
-              message: 'Profile for ${person.name}',
-              excludeFromSemantics: true,
-              child: OutlinedButton(
-                key: ValueKey('daily-plan-profile:${person.id}'),
-                onPressed: navigationEnabled
-                    ? () => widget.onRequest((
-                        personId: person.id,
-                        destination: DailyPlanDestination.profile,
-                      ))
-                    : null,
-                child: Text(
-                  'Profile',
-                  semanticsLabel: 'Profile for ${person.name}',
-                ),
-              ),
-            ),
-            if (person.squadId != null)
-              Tooltip(
-                message: 'View ${person.squadName} squad',
-                excludeFromSemantics: true,
-                child: OutlinedButton(
-                  key: ValueKey('daily-plan-squad:${person.id}'),
-                  onPressed: navigationEnabled
-                      ? () => widget.onRequest((
-                          personId: person.id,
-                          destination: DailyPlanDestination.squad,
-                        ))
-                      : null,
-                  child: Text(
-                    'View squad',
-                    semanticsLabel: 'View ${person.squadName} squad',
+            const SizedBox(width: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Tooltip(
+                  message: 'Orders for ${person.name}',
+                  excludeFromSemantics: true,
+                  child: OutlinedButton(
+                    key: ValueKey('daily-plan-orders:${person.id}'),
+                    onPressed: navigationEnabled && orderReason == null
+                        ? () => widget.onRequest((
+                            personId: person.id,
+                            destination: DailyPlanDestination.orders,
+                          ))
+                        : null,
+                    child: Text(
+                      'Orders',
+                      semanticsLabel: 'Orders for ${person.name}',
+                    ),
                   ),
                 ),
-              ),
+                Tooltip(
+                  message: 'Profile for ${person.name}',
+                  excludeFromSemantics: true,
+                  child: OutlinedButton(
+                    key: ValueKey('daily-plan-profile:${person.id}'),
+                    onPressed: navigationEnabled
+                        ? () => widget.onRequest((
+                            personId: person.id,
+                            destination: DailyPlanDestination.profile,
+                          ))
+                        : null,
+                    child: Text(
+                      'Profile',
+                      semanticsLabel: 'Profile for ${person.name}',
+                    ),
+                  ),
+                ),
+                if (person.squadId != null)
+                  Tooltip(
+                    message: 'View ${person.squadName} squad',
+                    excludeFromSemantics: true,
+                    child: OutlinedButton(
+                      key: ValueKey('daily-plan-squad:${person.id}'),
+                      onPressed: navigationEnabled
+                          ? () => widget.onRequest((
+                              personId: person.id,
+                              destination: DailyPlanDestination.squad,
+                            ))
+                          : null,
+                      child: Text(
+                        'View squad',
+                        semanticsLabel: 'View ${person.squadName} squad',
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
-        if (orderReason != null) Text(orderReason),
+        if (orderReason != null) Text(orderReason, style: JournalPalette.small),
       ],
     );
   }

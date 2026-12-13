@@ -8,8 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/devtools/development_bridge.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart' as engine;
+import 'package:lcs_new_age/engine/title_menu_context.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart' as game;
+import 'package:lcs_new_age/main.dart';
 import 'package:lcs_new_age/modern/direct_content.dart';
+import 'package:lcs_new_age/modern/journal_theme.dart';
 import 'package:lcs_new_age/modern/modern_app.dart' show buildModernTheme;
 import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/saveload/storage/game_storage.dart';
@@ -330,6 +333,64 @@ void main() {
       await menu.stop();
     }
   });
+
+  testWidgets(
+    'save sheets preserve the selected slot through cancellation and paging',
+    (tester) async {
+      await saveSlots(21);
+      final records = Map.of(storage.records);
+      final campaign = jsonEncode(game.gameState.toJson());
+      final menu = _SaveMenu();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1024, 720);
+      journalReadingScale.value = 1.5;
+      try {
+        await menu.ready(pump: () => tester.pump());
+        await tester.pumpWidget(const MainApp());
+        await tester.pumpAndSettle();
+        Future<void> choose(String key) async {
+          final source = engine.console.actions.singleWhere(
+            (a) => a.key == key,
+          );
+          final command = find.byKey(
+            ValueKey('direct-action:${source.y}:${source.x}:$key'),
+          );
+          await tester.ensureVisible(command);
+          await tester.pumpAndSettle();
+          await tester.tap(command);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+
+        expect(find.text('Page 1 of 2'), findsOneWidget);
+        expect(find.text('Saved campaigns'), findsOneWidget);
+        expect(find.text('Import a Save').hitTestable(), findsOneWidget);
+        expect(engine.console.actions.any((a) => a.key == '+'), isTrue);
+        await choose(']');
+        expect(find.text('Page 2 of 2'), findsOneWidget);
+        await choose('a');
+        expect(titleMenuFrame(engine.console)?.menu, TitleMenu.manageSave);
+        expect(find.text('Shared Founder · Jan 21, 2023'), findsOneWidget);
+        await choose('d');
+        expect(titleMenuFrame(engine.console)?.menu, TitleMenu.deleteSave);
+        expect(find.text('Shared Founder · Jan 21, 2023'), findsOneWidget);
+        await choose('n');
+        expect(titleMenuFrame(engine.console)?.menu, TitleMenu.saves);
+        await choose('a');
+        await choose('Enter');
+        expect(titleMenuFrame(engine.console)?.menu, TitleMenu.saves);
+        expect(storage.records, records);
+        expect(jsonEncode(game.gameState.toJson()), campaign);
+        expect(tester.takeException(), isNull);
+      } finally {
+        await menu.stop(pump: () => tester.pump());
+        await tester.pumpWidget(const SizedBox.shrink());
+        journalReadingScale.value = 1;
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      }
+    },
+  );
 
   for (final layout in [
     (const Size(1440, 1000), 1.0),

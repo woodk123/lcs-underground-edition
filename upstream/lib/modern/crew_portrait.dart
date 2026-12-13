@@ -61,7 +61,7 @@ class CrewPortrait extends StatelessWidget {
     super.key,
     required this.person,
     this.size = 64,
-    this.borderRadius = 12,
+    this.borderRadius = 0,
     this.showStatus = true,
   });
 
@@ -77,7 +77,7 @@ class CrewPortrait extends StatelessWidget {
     final portraitId = stablePortraitIndex(person);
     final portrait = portraitCatalog[portraitId];
     final appearance = PortraitAppearance.fromPerson(person);
-    final radius = journal != null && borderRadius == 12 ? 3.0 : borderRadius;
+    final radius = borderRadius;
     final status = !person.alive
         ? 'Deceased'
         : !person.isLiberal
@@ -115,7 +115,7 @@ class CrewPortrait extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: _ink,
                     borderRadius: BorderRadius.circular(radius),
-                    border: Border.all(color: const Color(0xFFD6D7CB)),
+                    border: Border.all(color: JournalPalette.ink),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(
@@ -194,7 +194,7 @@ class CrewPortrait extends StatelessWidget {
       return Icon(
         person.type.tank ? Icons.precision_manufacturing : Icons.pets,
         size: size * .46,
-        color: const Color(0xFFE4E0D1),
+        color: JournalPalette.page,
       );
     }
     final words = person.name.trim().split(RegExp(r'\s+'));
@@ -210,7 +210,7 @@ class CrewPortrait extends StatelessWidget {
           fontFamily: 'ModernSans',
           fontSize: size * .32,
           fontWeight: FontWeight.w700,
-          color: const Color(0xFFE4E0D1),
+          color: JournalPalette.page,
         ),
       ),
     );
@@ -243,8 +243,7 @@ class FounderPortraitPreview extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: JournalPalette.inset,
-              border: Border.all(color: JournalPalette.rule),
-              borderRadius: BorderRadius.circular(3),
+              border: Border.all(color: JournalPalette.ink, width: 2),
             ),
             child: Padding(
               padding: const EdgeInsets.all(2),

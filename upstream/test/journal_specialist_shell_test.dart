@@ -2,17 +2,23 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/engine/changelog.dart';
 import 'package:lcs_new_age/engine/console.dart';
+import 'package:lcs_new_age/engine/console_widget.dart';
 import 'package:lcs_new_age/engine/engine.dart' as engine;
+import 'package:lcs_new_age/engine/title_menu_context.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart' as game;
 import 'package:lcs_new_age/main.dart';
 import 'package:lcs_new_age/modern/journal_theme.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
+import 'package:lcs_new_age/title_screen/title_screen.dart';
+import 'package:lcs_new_age/utils/game_options.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_support.dart';
 
@@ -122,10 +128,10 @@ void main() {
       final text = find.text('Original choice');
       final element = text.evaluate().single;
       expect(
-        DefaultTextStyle.of(
-          element,
-        ).style.merge((element.widget as Text).style).fontFamily,
-        JournalPalette.serif,
+        DefaultTextStyle.of(element).style
+            .merge((element.widget as Text).style)
+            .fontFamily,
+        JournalPalette.sans,
       );
       await tester.tap(text);
       await tester.pump();
@@ -135,6 +141,129 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets(
+    'option sheets keep the current reader and reject old callbacks',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final warnings = gameOptions.encounterWarnings;
+      final tone = gameOptions.lighterTone;
+      addTearDown(() {
+        gameOptions.encounterWarnings = warnings;
+        gameOptions.lighterTone = tone;
+      });
+      journalReadingScale.value = 1.5;
+      final reader = optionsMenu();
+      await mount(tester, const Size(1024, 720));
+      expect(find.text('Game options'), findsOneWidget);
+      expect(find.text('GAME OPTIONS', findRichText: true), findsNothing);
+      await tester.tap(find.text('Interface Options'));
+      await tester.pumpAndSettle();
+      final toggle = find.widgetWithText(TextButton, 'Encounter Warnings');
+      final oldCallback = tester.widget<TextButton>(toggle).onPressed!;
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(gameOptions.encounterWarnings, !warnings);
+      oldCallback();
+      await tester.pumpAndSettle();
+      expect(gameOptions.encounterWarnings, !warnings);
+      await tester.tap(find.text('Back to Options'));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC, character: 'c');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lighter Tone'));
+      await tester.pumpAndSettle();
+      expect(gameOptions.lighterTone, !tone);
+      await tester.tap(find.text('Back to Options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Back to Title Screen'));
+      await tester.pumpAndSettle();
+      await reader;
+      expect(titleMenuFrame(engine.console), isNull);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'the field guide retains its place and leaves the reader untouched',
+    (tester) async {
+      game.mode = GameMode.base;
+      journalReadingScale.value = 1.5;
+      engine.mvaddstr(0, 0, 'Choose a task');
+      engine.addOptionText(7, 0, 'a', 'A - Original choice');
+      final reader = engine.console.getkey();
+      await mount(tester, const Size(1024, 720));
+      final before = jsonEncode(game.gameState.toJson());
+      final revision = engine.console.revision.value;
+      reseedRNG(seed: 941);
+      final roll = lcsRandom(100000);
+      reseedRNG(seed: 941);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+      await tester.pumpAndSettle();
+      expect(find.text('Give someone a job').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Keyboard'));
+      await tester.pumpAndSettle();
+      final keys = find.byKey(const PageStorageKey('field-guide:keyboard'));
+      final scroll = find.descendant(
+        of: keys,
+        matching: find.byType(Scrollable),
+      );
+      await tester.drag(keys, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      final offset = tester.state<ScrollableState>(scroll).position.pixels;
+      expect(offset, greaterThan(0));
+      await tester.tap(find.text('Reference'));
+      await tester.pumpAndSettle();
+      expect(find.text('Winning the campaign').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Keyboard'));
+      await tester.pumpAndSettle();
+      expect(tester.state<ScrollableState>(scroll).position.pixels, offset);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(engine.console.revision.value, revision);
+      expect(engine.console.awaitingInput, isTrue);
+      expect(jsonEncode(game.gameState.toJson()), before);
+      expect(lcsRandom(100000), roll);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA, character: 'a');
+      await tester.pump();
+      expect(await reader, 'a');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'the Classic terminal leaves room for a live command at compact 150%',
+    (tester) async {
+      game.mode = GameMode.base;
+      journalReadingScale.value = 1.5;
+      engine.mvaddstr(0, 0, 'Choose a task');
+      engine.addOptionText(7, 0, 'a', 'A - Original choice');
+      final reader = engine.console.getkey();
+      await mount(tester, const Size(1024, 720));
+      final switchView = find.byTooltip('Switch readable / classic view');
+      for (final classic in [true, false, true]) {
+        await tester.tap(switchView);
+        await tester.pumpAndSettle();
+        final terminal = find.byType(ConsoleWidget);
+        expect(terminal, classic ? findsOneWidget : findsNothing);
+        expect(engine.console.awaitingInput, isTrue);
+        if (classic) {
+          final choice = find.text('Original choice').hitTestable();
+          expect(
+            tester.getRect(terminal).overlaps(tester.getRect(choice)),
+            isFalse,
+          );
+        }
+      }
+      await tester.tap(find.text('Original choice'));
+      await tester.pump();
+      expect(await reader, 'a');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
     'changelog respects large reading, closes and restores game focus',

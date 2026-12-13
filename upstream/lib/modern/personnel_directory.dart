@@ -118,6 +118,7 @@ class PersonnelDirectory extends StatelessWidget {
     required this.controller,
     required this.onOpen,
     this.onClose,
+    this.showHeading = true,
     this.onTools,
     this.onAssignOrder,
     this.onJoinSquad,
@@ -127,6 +128,7 @@ class PersonnelDirectory extends StatelessWidget {
   final PersonnelDirectoryController controller;
   final ValueChanged<Creature> onOpen;
   final VoidCallback? onClose;
+  final bool showHeading;
   final VoidCallback? onTools;
   final ValueChanged<Creature>? onAssignOrder;
   final ValueChanged<Creature>? onJoinSquad;
@@ -136,9 +138,8 @@ class PersonnelDirectory extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: controller,
     builder: (context, _) {
-      final unique = {
-        for (final person in people) person.id: person,
-      }.values.toList();
+      final unique = {for (final person in people) person.id: person}.values
+          .toList();
       final counts = {
         for (final filter in PersonnelFilter.values)
           filter: unique
@@ -192,32 +193,34 @@ class PersonnelDirectory extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.assignment_ind_outlined,
-                        color: JournalPalette.olive,
-                        size: 21,
-                      ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Personnel directory',
-                          style: JournalPalette.heading,
+                  if (showHeading || onClose != null) ...[
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.assignment_ind_outlined,
+                          color: JournalPalette.olive,
+                          size: 21,
                         ),
-                      ),
-                      if (onClose != null)
-                        IconButton(
-                          key: const ValueKey('personnel-close'),
-                          tooltip: 'Back to organisation',
-                          onPressed: enabled ? onClose : null,
-                          icon: const Icon(Icons.close, size: 20),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Personnel directory',
+                            style: JournalPalette.heading,
+                          ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
+                        if (onClose != null)
+                          IconButton(
+                            key: const ValueKey('personnel-close'),
+                            tooltip: 'Back to organisation',
+                            onPressed: enabled ? onClose : null,
+                            icon: const Icon(Icons.close, size: 20),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                  ],
                   const Text(
-                    'Find everyone, including people outside squads. Daily orders and squad membership are separate decisions.',
+                    'Assigning a daily order leaves squad membership unchanged.',
                     style: JournalPalette.small,
                   ),
                   const SizedBox(height: 12),
@@ -240,7 +243,9 @@ class PersonnelDirectory extends StatelessWidget {
                             ),
                       filled: true,
                       fillColor: JournalPalette.card.withValues(alpha: .6),
-                      border: const OutlineInputBorder(),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.zero,
+                      ),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 12,
@@ -275,9 +280,7 @@ class PersonnelDirectory extends StatelessWidget {
                                 horizontal: 10,
                                 vertical: 8,
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(3),
-                              ),
+                              shape: const RoundedRectangleBorder(),
                             ),
                             child: Text(
                               '${personnelFilterLabel(filter)} (${counts[filter]})',
@@ -406,83 +409,89 @@ class PersonnelDirectory extends StatelessWidget {
       if (personnelAvailableForOrders(person) && person.squad == null)
         'Outside squads',
     ].join(' · ');
+    final identity = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          person.name,
+          style: compact
+              ? JournalPalette.body.copyWith(fontWeight: FontWeight.w700)
+              : JournalPalette.heading,
+        ),
+        const SizedBox(height: 3),
+        Wrap(
+          spacing: 10,
+          runSpacing: 3,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              status,
+              style: JournalPalette.small.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            JuiceBadge(person: person, compact: true, showHelp: false),
+          ],
+        ),
+      ],
+    );
+    final posting = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(location, style: JournalPalette.body),
+        if (condition.isNotEmpty) Text(condition, style: JournalPalette.small),
+        if (personnelAvailableForOrders(person))
+          Text(
+            'Daily order: ${person.activity.description}',
+            style: JournalPalette.small.copyWith(color: JournalPalette.ink),
+          ),
+      ],
+    );
     final dossier = OutlinedButton(
       key: ValueKey('personnel-person:${person.id}'),
       onPressed: enabled ? () => onOpen(person) : null,
-      style: OutlinedButton.styleFrom(
-        alignment: Alignment.centerLeft,
-        foregroundColor: JournalPalette.ink,
-        backgroundColor: JournalPalette.card.withValues(alpha: .4),
-        padding: EdgeInsets.all(compact ? 7 : 11),
-        minimumSize: Size(44, compact ? 48 : 72),
-        side: BorderSide(
-          color: person.hospitalized && person.alive
-              ? JournalPalette.danger.withValues(alpha: .45)
-              : JournalPalette.rule.withValues(alpha: .7),
-        ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
-      ),
+      style:
+          OutlinedButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            foregroundColor: JournalPalette.ink,
+            backgroundColor: Colors.transparent,
+            padding: EdgeInsets.all(compact ? 7 : 11),
+            minimumSize: Size(44, compact ? 48 : 72),
+            shape: const RoundedRectangleBorder(),
+          ).copyWith(
+            side: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.focused)
+                  ? const BorderSide(color: JournalPalette.ink, width: 2)
+                  : BorderSide.none,
+            ),
+          ),
       child: Semantics(
         label:
             'Open dossier for ${person.name}. $status. $location. Juice ${person.juice}, ${person.title}. $condition.${personnelAvailableForOrders(person) ? ' Daily order: ${person.activity.description}.' : ''}',
         excludeSemantics: true,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CrewPortrait(person: person, size: compact ? 30 : 42),
-            SizedBox(width: compact ? 7 : 10),
+            CrewPortrait(person: person, size: compact ? 38 : 56),
+            SizedBox(width: compact ? 9 : 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 2,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        person.name,
-                        style: JournalPalette.body.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (compact)
-                        Text(
-                          status,
-                          style: JournalPalette.small.copyWith(
-                            color: color,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: compact ? 1 : 3),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: JuiceBadge(
-                      person: person,
-                      compact: true,
-                      showHelp: false,
-                    ),
-                  ),
-                  SizedBox(height: compact ? 1 : 3),
-                  if (!compact)
-                    Text(
-                      status,
-                      style: JournalPalette.small.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  Text(location, style: JournalPalette.small),
-                  SizedBox(height: compact ? 1 : 4),
-                  Text(condition, style: JournalPalette.small),
-                  if (personnelAvailableForOrders(person))
-                    Text(
-                      'Daily order: ${person.activity.description}',
-                      style: JournalPalette.small,
-                    ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, bounds) {
+                  final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+                  if (bounds.maxWidth >= 510 * scale) {
+                    return Row(
+                      children: [
+                        Expanded(flex: 4, child: identity),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 5, child: posting),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [identity, const SizedBox(height: 4), posting],
+                  );
+                },
               ),
             ),
             const SizedBox(width: 4),
@@ -514,8 +523,16 @@ class PersonnelDirectory extends StatelessWidget {
           ),
       ],
     ];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: const BorderSide(color: JournalPalette.rule),
+          left: person.alive && person.hospitalized
+              ? const BorderSide(color: JournalPalette.danger, width: 4)
+              : BorderSide.none,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (actions.isEmpty) return dossier;
@@ -524,7 +541,6 @@ class PersonnelDirectory extends StatelessWidget {
           if (constraints.maxWidth >= 720 &&
               actionWidth <= constraints.maxWidth * .4) {
             return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: dossier),
                 const SizedBox(width: 9),

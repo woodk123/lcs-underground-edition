@@ -125,27 +125,57 @@ class JournalPeopleViewState extends State<JournalPeopleView> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            widget.scopeArtBuilder?.call(_scope) ??
-                widget.headerArt ??
-                const Icon(
-                  Icons.groups_outlined,
-                  color: JournalPalette.olive,
-                  size: 32,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                widget.scopeArtBuilder?.call(_scope) ??
+                    widget.headerArt ??
+                    const Icon(
+                      Icons.groups_outlined,
+                      color: JournalPalette.ink,
+                      size: 32,
+                    ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(switch (_scope) {
+                    JournalPeopleScope.people => 'Personnel directory',
+                    JournalPeopleScope.leadership ||
+                    JournalPeopleScope.captives => 'People',
+                  }, style: JournalPalette.title),
                 ),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('People', style: JournalPalette.heading),
-                  Text(
-                    'Every person, every place in the organisation.',
-                    style: JournalPalette.small,
+              ],
+            ),
+            Wrap(
+              spacing: 7,
+              runSpacing: 5,
+              children: [
+                for (final scope in JournalPeopleScope.values)
+                  ChoiceChip(
+                    key: ValueKey('people-scope:${scope.name}'),
+                    selected: _scope == scope,
+                    selectedColor: JournalPalette.selected,
+                    label: Text(switch (scope) {
+                      JournalPeopleScope.people => 'All people',
+                      JournalPeopleScope.leadership => 'Leadership',
+                      JournalPeopleScope.captives => 'Captives',
+                    }),
+                    onSelected: widget.enabled
+                        ? (_) {
+                            setState(() {
+                              _scope = scope;
+                              _staffingId = null;
+                            });
+                            widget.onScopeChanged?.call(scope);
+                          }
+                        : null,
                   ),
-                ],
-              ),
+              ],
             ),
           ],
         ),
@@ -156,36 +186,11 @@ class JournalPeopleViewState extends State<JournalPeopleView> {
           panel,
           const SizedBox(height: 8),
         ],
-        Wrap(
-          spacing: 7,
-          runSpacing: 5,
-          children: [
-            for (final scope in JournalPeopleScope.values)
-              ChoiceChip(
-                key: ValueKey('people-scope:${scope.name}'),
-                selected: _scope == scope,
-                selectedColor: JournalPalette.selected,
-                label: Text(switch (scope) {
-                  JournalPeopleScope.people => 'All people',
-                  JournalPeopleScope.leadership => 'Leadership',
-                  JournalPeopleScope.captives => 'Captives',
-                }),
-                onSelected: widget.enabled
-                    ? (_) {
-                        setState(() {
-                          _scope = scope;
-                          _staffingId = null;
-                        });
-                        widget.onScopeChanged?.call(scope);
-                      }
-                    : null,
-              ),
-          ],
-        ),
         const Divider(color: JournalPalette.rule),
         Expanded(
           child: switch (_scope) {
             JournalPeopleScope.people => PersonnelDirectory(
+              showHeading: false,
               people: widget.people,
               controller: widget.directoryController,
               onOpen: widget.onOpenProfile,
@@ -336,8 +341,7 @@ class JournalPeopleViewState extends State<JournalPeopleView> {
         const SizedBox(height: 10),
         if (captives.isEmpty)
           const _EmptyPeople(
-            message:
-                'No captives. Captives and their assigned crew appear here when present.',
+            message: 'No captives. Captives and their assigned crew appear here when present.',
           ),
         for (final captive in captives) _captiveCard(captive),
       ],

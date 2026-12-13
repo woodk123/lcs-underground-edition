@@ -17,6 +17,16 @@ String dailyPlanFilterLabel(DailyPlanFilter filter) => switch (filter) {
   DailyPlanFilter.unavailable => 'Unavailable',
 };
 
+/// A person laying low is available for work, never obliged to take it.
+/// Count the same people in the HQ shortcut and in the plan's filter.
+bool movementNeedsOrder(Creature person, {bool planningContext = true}) =>
+    !person.sleeperAgent &&
+    personnelAvailableForOrders(person) &&
+    person.activity.type == ActivityType.none &&
+    (!planningContext ||
+        person.squad == null ||
+        person.squad!.activity.type == ActivityType.none);
+
 /// Copied presentation facts. Holding a row never holds a gameplay command or
 /// a mutable person, squad or activity across an input revision.
 @immutable
@@ -42,13 +52,10 @@ class MovementDailyPlanPerson {
        queuedVisit =
            planningContext && person.squad?.activity.type == ActivityType.visit,
        availabilityReason = _availabilityReason(person),
-       needsOrder =
-           !person.sleeperAgent &&
-           personnelAvailableForOrders(person) &&
-           person.activity.type == ActivityType.none &&
-           (!planningContext ||
-               person.squad == null ||
-               person.squad!.activity.type == ActivityType.none),
+       needsOrder = movementNeedsOrder(
+         person,
+         planningContext: planningContext,
+       ),
        condition = crewInjurySummary(person)?.label ?? 'No recorded injuries',
        medicalDetails =
            crewInjurySummary(person)?.details ??

@@ -23,14 +23,14 @@ String ageAttributeEffect(Creature person, Attribute attribute) {
       : '${_name(attribute)} ${_signed(modifier)}';
 }
 
-String ageAttributeSummary(Creature person) {
-  if (person.body is! HumanoidBody) {
-    return 'No age attribute modifiers for this body.';
-  }
-  return _modifiersAtAge(person.age);
-}
+String ageAttributeSummary(Creature person) => _ageSummary(person).text;
 
-String _modifiersAtAge(int age) {
+({bool active, String text}) _ageSummary(Creature person) =>
+    person.body is HumanoidBody
+    ? _modifiersAtAge(person.age)
+    : (active: false, text: 'No age attribute modifiers for this body.');
+
+({bool active, String text}) _modifiersAtAge(int age) {
   final effects = <String>[
     for (final attribute in Attribute.values)
       if (attribute == Attribute.strength && age < childAge)
@@ -39,7 +39,10 @@ String _modifiersAtAge(int age) {
           when value != 0)
         '${_name(attribute)} ${_signed(value)}',
   ];
-  return effects.isEmpty ? 'No age attribute modifiers.' : effects.join(' · ');
+  return (
+    active: effects.isNotEmpty,
+    text: effects.isEmpty ? 'No age attribute modifiers.' : effects.join(' · '),
+  );
 }
 
 /// Generation ranges only: does not construct a creature or make any rolls.
@@ -52,7 +55,7 @@ String ageRangeHelp((int, int) range) {
     final high = range.$2 < end ? range.$2 : end;
     if (low > high) continue;
     lines.add(
-      '${low == high ? '$low' : '$low–$high'}: ${_modifiersAtAge(low)}',
+      '${low == high ? '$low' : '$low–$high'}: ${_modifiersAtAge(low).text}',
     );
   }
   return 'Age modifiers by generated age (before other modifiers):\n${lines.join('\n')}';
@@ -75,15 +78,14 @@ String ageHelp(Creature person) {
       'Already included in displayed attributes and their skill training caps. Unlisted attributes are unchanged by age. Injuries, Juice, blood loss and the minimum attribute of 1 can change the final values; do not add these modifiers again.',
       'Health and maximum blood also reflect age through Strength and, for conservatives, Wisdom. Moderates use the lower of Heart and Wisdom alongside Strength.',
       if (next != null)
-        'Next attribute age band at $next: ${_modifiersAtAge(next)}',
+        'Next attribute age band at $next: ${_modifiersAtAge(next).text}',
     ],
     'Starting skills: generated characters gain one extra random background skill point per full five years over 20, or lose one per full two years under 20. This only affects character generation; birthdays do not award skill points. Profession skills and training caps also apply.',
     if (checks == 0)
       'Old-age Health decline starts at 61. There is no old-age Health-loss roll at this age.'
     else
       'Old-age Health risk: $checks independent ${checks == 1 ? 'check' : 'checks'} per day, each with a 1 in 1,825 chance to permanently lose 1 Health. One extra check starts every five years after 61. At 1 Health, a successful decline roll causes death.',
-    if (person.human)
-      'Age gaps affect seduction difficulty. Some activities and venues have minimum ages, such as 18 for prostitution and 21 for the nightclub.',
+    if (person.human) 'Age gaps affect seduction difficulty. Some activities and venues have minimum ages, such as 18 for prostitution and 21 for the nightclub.',
   ].join('\n\n');
 }
 
@@ -95,32 +97,39 @@ class AgeEffects extends StatelessWidget {
   final Creature person;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        'Age modifiers: ${ageAttributeSummary(person)}',
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      const Text(
-        'Already included in displayed stats.',
-        style: JournalPalette.small,
-      ),
-      Material(
-        type: MaterialType.transparency,
-        child: ExpansionTile(
-          key: ValueKey('age-details:${person.id}'),
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(bottom: 12),
-          title: const Text('How age affects this character'),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(ageHelp(person), style: JournalPalette.small),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final summary = _ageSummary(person);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!summary.active)
+          Text(summary.text, style: JournalPalette.small)
+        else ...[
+          Text(
+            'Age modifiers: ${summary.text}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const Text(
+            'Already included in displayed stats.',
+            style: JournalPalette.small,
+          ),
+        ],
+        Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
+            key: ValueKey('age-details:${person.id}'),
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 12),
+            title: const Text('How age affects this character'),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(ageHelp(person), style: JournalPalette.small),
+              ),
+            ],
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }

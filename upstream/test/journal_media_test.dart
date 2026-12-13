@@ -21,6 +21,7 @@ import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 import 'test_support.dart';
+import 'support/journal_fonts.dart';
 
 NewsStory _story(int index) => NewsStory()
   ..headline =
@@ -104,11 +105,7 @@ void main() {
   setUpAll(() async {
     await ensureGameDataLoaded();
     fixture = await File('test/saves/felix_1_0.json').readAsString();
-    final font = FontLoader('JournalSerif');
-    font.addFont(
-      rootBundle.load('fonts/journal/LibreBaskerville-Variable.ttf'),
-    );
-    await font.load();
+    await loadJournalFonts();
   });
   setUp(() {
     game.gameState = decodeSaveContents(fixture).gameState!;

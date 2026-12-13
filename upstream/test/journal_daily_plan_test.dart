@@ -21,6 +21,7 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 import 'support/campaign_fixture.dart';
 import 'support/headquarters_test_harness.dart';
+import 'support/journal_fonts.dart';
 
 Finder _key(String value) => find.byKey(ValueKey(value));
 
@@ -68,17 +69,7 @@ void main() {
   late CampaignFixture fixture;
   setUpAll(() async {
     fixture = await CampaignFixture.load('test/saves/felix_1_0.json');
-    final serif = FontLoader('JournalSerif')
-      ..addFont(rootBundle.load('fonts/journal/LibreBaskerville-Variable.ttf'))
-      ..addFont(
-        rootBundle.load('fonts/journal/LibreBaskerville-Italic-Variable.ttf'),
-      );
-    await serif.load();
-    final sans = FontLoader('ModernSans');
-    for (final weight in ['regular', 'medium', 'bold', 'black']) {
-      sans.addFont(rootBundle.load('fonts/modern/roboto-$weight.ttf'));
-    }
-    await sans.load();
+    await loadJournalFonts();
   });
   setUp(() {
     fixture.restoreHeadquarters(console: Console());
@@ -117,6 +108,71 @@ void main() {
   }
 
   for (final large in [false, true]) {
+    testWidgets(
+      'filtered actions always belong to a visible person, large=$large',
+      (tester) async {
+        final person = game.squad.first;
+        final patient = addTestCrewMember(name: 'Hidden until searched')
+          ..hidingDaysLeft = 2;
+        await mount(tester, large: large);
+        final before = campaignSnapshot();
+        await _tap(tester, 'journal-daily-plan');
+        await select(tester, person);
+        await tester.enterText(_key('daily-plan-search'), patient.name);
+        await _settle(tester);
+        expect(find.text('Selected: ${patient.name}'), findsOneWidget);
+        expect(_key('daily-plan-orders:${person.id}'), findsNothing);
+        expect(
+          tester
+              .widget<OutlinedButton>(_key('daily-plan-orders:${patient.id}'))
+              .onPressed,
+          isNull,
+        );
+        await tester.enterText(_key('daily-plan-search'), 'no results 99');
+        await _settle(tester);
+        expect(_key('daily-plan-selected'), findsNothing);
+        await tester.enterText(_key('daily-plan-search'), '');
+        await _settle(tester);
+        expect(find.text('Selected: ${person.name}'), findsOneWidget);
+        expect(campaignSnapshot(), before);
+      },
+    );
+
+    testWidgets(
+      'idle crew lead the plan and open their own orders in one step, large=$large',
+      (tester) async {
+        final idle = addTestCrewMember(name: 'New volunteer')
+          ..activity = Activity.none();
+        final assigned = game.squad.first;
+        final plan = MovementDailyPlan.capture();
+        final working = plan.count(DailyPlanFilter.assigned);
+        final waiting = plan.count(DailyPlanFilter.needsOrder);
+        await mount(tester, large: large);
+        final before = campaignSnapshot();
+        await _tap(tester, 'journal-daily-plan');
+        expect(
+          find.text(
+            '$working of ${working + waiting} assigned · $waiting laying low',
+          ),
+          findsOneWidget,
+        );
+        final quick = _key('daily-plan-quick:${idle.id}');
+        expect(
+          tester.getTopLeft(quick).dy,
+          lessThan(
+            tester.getTopLeft(_key('daily-plan-quick:${assigned.id}')).dy,
+          ),
+        );
+        expect(find.text('Assign order').hitTestable(), findsWidgets);
+        expect(find.text('Change order').hitTestable(), findsWidgets);
+        expect(find.text('Selected: ${idle.name}'), findsNothing);
+        await _tap(tester, 'daily-plan-quick:${idle.id}');
+        expect(activityOrderFrame(engine.console)?.actorId, idle.id);
+        expect(campaignSnapshot(), before);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets(
       'whole daily plan row selects and highlights the order recipient, large=$large',
       (tester) async {
@@ -189,6 +245,9 @@ void main() {
           (i) => addTestCrewMember(name: 'Daily crew $i'),
         );
         final actor = extra[18]..activity = Activity.none();
+          // Both searches must leave a choice for Enter and Space to make.
+          // A unique match already owns the visible footer.
+          extra.first.name = '${actor.name} and ${extra[19].name}';
         final harness = await mount(tester, large: large);
         final source = engine.console;
         final before = campaignSnapshot();
@@ -678,6 +737,12 @@ void main() {
       expect(
         find.textContaining('Finish or cancel the current draft'),
         findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<ButtonStyleButton>(_key('daily-plan-quick:${actor.id}'))
+            .onPressed,
+        isNull,
       );
       await _tap(tester, 'daily-plan-close');
       expect(source.revision.value, revision);

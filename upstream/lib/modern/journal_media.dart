@@ -82,19 +82,26 @@ class JournalMediaOverview extends StatelessWidget {
                     child: ListView(
                       key: ValueKey('journal-media-scroll:${frame.page}'),
                       children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'Press archive',
-                            key: const ValueKey('journal-media-title'),
-                            style: JournalPalette.title.copyWith(
-                              fontSize: narrow ? 27 : 34,
-                              letterSpacing: -.6,
+                        Wrap(
+                          spacing: 12,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                'Press archive',
+                                key: const ValueKey('journal-media-title'),
+                                style: JournalPalette.title.copyWith(
+                                  fontSize: narrow ? 27 : 34,
+                                ),
+                              ),
                             ),
-                          ),
+                            const DecisionGuideButton(
+                              topic: DecisionTopic.opinion,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        const DecisionGuideButton(topic: DecisionTopic.opinion),
                         Wrap(
                           spacing: 14,
                           runSpacing: 3,
@@ -129,8 +136,8 @@ class JournalMediaOverview extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         const Text(
-                          'Impact totals recorded opinion changes, excluding '
-                          'LCS recognition. Read a report for each effect.',
+                          'Impact shows the total change in public opinion, excluding '
+                          'LCS recognition. Open a story for the breakdown.',
                           style: JournalPalette.small,
                         ),
                         const SizedBox(height: 9),
@@ -238,8 +245,8 @@ class JournalMediaOverview extends StatelessWidget {
   ) => Container(
     padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
     decoration: BoxDecoration(
-      color: JournalPalette.inset.withValues(alpha: .6),
-      border: Border.all(color: JournalPalette.rule),
+      color: JournalPalette.card,
+      border: Border(left: BorderSide(color: valueColor, width: 4)),
     ),
     child: Row(
       children: [
@@ -329,6 +336,7 @@ class JournalMediaOverview extends StatelessWidget {
                         stripConsoleColors(entry.headline),
                         key: ValueKey('journal-media-headline:${entry.index}'),
                         style: JournalPalette.heading.copyWith(
+                          fontFamily: JournalPalette.serif,
                           fontSize: narrow ? 15 : 17,
                           fontWeight: entry.unread
                               ? FontWeight.w700

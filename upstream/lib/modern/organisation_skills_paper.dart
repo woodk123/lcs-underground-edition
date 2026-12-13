@@ -30,39 +30,49 @@ class OrganisationSkillsPaperView extends StatelessWidget {
   final List<OrganisationSkillData> skills;
 
   @override
-  Widget build(BuildContext context) => JournalSurface(
-    lined: true,
-    inset: true,
-    padding: const EdgeInsets.all(9),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title, style: JournalPalette.heading.copyWith(fontSize: 14)),
-        const SizedBox(height: 5),
-        Expanded(
-          child: ListView(
-            children: [
-              for (final skill in skills)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: MechanicsTooltip(
-                    key: ValueKey('journal-skill:${skill.id}'),
-                    message: skill.help,
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(skill.label, style: JournalPalette.small),
-                        ),
-                        const SizedBox(width: 8),
-                        Text('${skill.level}', style: JournalPalette.body),
-                      ],
-                    ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        title,
+        style: JournalPalette.title.copyWith(fontSize: 17),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      const Divider(height: 7, thickness: 2, color: JournalPalette.ink),
+      Expanded(
+        child: ListView(
+          children: [
+            for (final skill in skills)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                decoration: const BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: JournalPalette.rule),
                   ),
                 ),
-            ],
-          ),
+                child: MechanicsTooltip(
+                  key: ValueKey('journal-skill:${skill.id}'),
+                  message: skill.help,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(skill.label, style: JournalPalette.body),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${skill.level}',
+                        style: JournalPalette.body.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }

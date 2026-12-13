@@ -134,12 +134,10 @@ class _JournalMediaProductionViewState
     extends State<JournalMediaProductionView> {
   int? _selectedId;
 
-  Widget _card({required Widget child}) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: JournalPalette.card,
-      border: Border.all(color: JournalPalette.rule),
-      borderRadius: BorderRadius.circular(3),
+  Widget _column({required Widget child}) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: JournalPalette.ink, width: 2)),
     ),
     child: child,
   );
@@ -214,327 +212,336 @@ class _JournalMediaProductionViewState
             ],
           ),
           const SizedBox(height: 12),
-          _card(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '1 · Plan daily production',
-                  style: JournalPalette.heading,
-                ),
-                const SizedBox(height: 5),
-                const Text(
-                  'Confirmed standing orders run as days advance. Writing uses '
-                  'Writing; streaming uses Persuasion and requires a local '
-                  'studio. Both also use Law, Science, Religion and Business. '
-                  'Neither has an activity fee or needs secret documents. '
-                  'Streaming multiplies the daily influence calculation by four.',
-                  style: JournalPalette.body,
-                ),
-                const SizedBox(height: 9),
-                if (producers.isEmpty)
-                  const Text(
-                    'No crew currently assigned to writing or streaming.',
-                    key: ValueKey('media-production-no-producers'),
-                    style: JournalPalette.small,
-                  )
-                else
-                  for (final person in producers)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        '${person.name} · '
-                        '${person.activity.type == ActivityType.writeGuardian ? 'Writing' : 'Streaming'}'
-                        '\n${person.location?.getName(includeCity: true) ?? 'In hiding'}'
-                        '\n${mediaProductionDailyWarning(person) ?? 'Standing daily order'}',
-                        key: ValueKey('media-producer:${person.id}'),
-                        style: JournalPalette.body,
-                      ),
-                    ),
-                const Divider(height: 20),
-                if (people.isEmpty)
-                  const Text(
-                    'No active crew to assign. Open People to review recruits and returnees.',
-                    style: JournalPalette.body,
-                  )
-                else ...[
-                  DropdownButtonFormField<int>(
-                    key: const ValueKey('media-production-person'),
-                    initialValue: selected?.id,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Choose a person',
-                    ),
-                    items: [
-                      for (final person in people)
-                        DropdownMenuItem(
-                          value: person.id,
-                          child: Text(
-                            person.name,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: widget.enabled
-                        ? (id) => setState(() => _selectedId = id)
-                        : null,
-                  ),
-                  const SizedBox(height: 7),
-                  if (selected != null) ...[
-                    Text(
-                      '${selected.location?.getName(includeCity: true) ?? 'In hiding'}'
-                      ' · Current: ${selected.activity.description}',
-                      style: JournalPalette.small,
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              final assignments = _column(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Daily assignments',
+                      style: JournalPalette.heading,
                     ),
                     const SizedBox(height: 5),
-                    Text(
-                      'Writing ${selected.skill(Skill.writing)} · '
-                      'Persuasion ${selected.skill(Skill.persuasion)}\n'
-                      'Law ${selected.skill(Skill.law)} · '
-                      'Science ${selected.skill(Skill.science)} · '
-                      'Religion ${selected.skill(Skill.religion)} · '
-                      'Business ${selected.skill(Skill.business)}',
-                      key: const ValueKey('media-production-person-skills'),
-                      style: JournalPalette.small,
+                    const Text(
+                      'Pick a writer for their Writing skill or a streamer for Persuasion. '
+                      'Streaming needs a studio and multiplies daily influence by four. '
+                      'Law, Science, Religion and Business help both jobs. '
+                      'Neither costs money or requires secret documents.',
+                      style: JournalPalette.body,
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 9),
+                    if (producers.isEmpty)
+                      const Text(
+                        'No crew currently assigned to writing or streaming.',
+                        key: ValueKey('media-production-no-producers'),
+                        style: JournalPalette.small,
+                      )
+                    else
+                      for (final person in producers)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            '${person.name} · '
+                            '${person.activity.type == ActivityType.writeGuardian ? 'Writing' : 'Streaming'}'
+                            '\n${person.location?.getName(includeCity: true) ?? 'In hiding'}'
+                            '\n${mediaProductionDailyWarning(person) ?? 'Standing daily order'}',
+                            key: ValueKey('media-producer:${person.id}'),
+                            style: JournalPalette.body,
+                          ),
+                        ),
+                    const Divider(height: 20),
+                    if (people.isEmpty)
+                      const Text(
+                        'No active crew to assign. Open People to review recruits and returnees.',
+                        style: JournalPalette.body,
+                      )
+                    else ...[
+                      DropdownButtonFormField<int>(
+                        key: const ValueKey('media-production-person'),
+                        initialValue: selected?.id,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Choose a person',
+                        ),
+                        items: [
+                          for (final person in people)
+                            DropdownMenuItem(
+                              value: person.id,
+                              child: Text(
+                                person.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: widget.enabled
+                            ? (id) => setState(() => _selectedId = id)
+                            : null,
+                      ),
+                      const SizedBox(height: 7),
+                      if (selected != null) ...[
+                        Text(
+                          '${selected.location?.getName(includeCity: true) ?? 'In hiding'}'
+                          ' · Current: ${selected.activity.description}',
+                          style: JournalPalette.small,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'Writing ${selected.skill(Skill.writing)} · '
+                          'Persuasion ${selected.skill(Skill.persuasion)}\n'
+                          'Law ${selected.skill(Skill.law)} · '
+                          'Science ${selected.skill(Skill.science)} · '
+                          'Religion ${selected.skill(Skill.religion)} · '
+                          'Business ${selected.skill(Skill.business)}',
+                          key: const ValueKey('media-production-person-skills'),
+                          style: JournalPalette.small,
+                        ),
+                        const SizedBox(height: 7),
+                        Wrap(
+                          spacing: 9,
+                          runSpacing: 7,
+                          children: [
+                            _assignButton(
+                              selected,
+                              ActivityType.writeGuardian,
+                              'Prepare writing order',
+                            ),
+                            _assignButton(
+                              selected,
+                              ActivityType.streamGuardian,
+                              'Prepare streaming order',
+                            ),
+                          ],
+                        ),
+                        if (mediaProductionUnavailableReason(
+                              selected,
+                              ActivityType.writeGuardian,
+                            )
+                            case final String reason)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(reason, style: JournalPalette.small),
+                          ),
+                        if (mediaProductionUnavailableReason(
+                              selected,
+                              ActivityType.streamGuardian,
+                            )
+                            case final String reason)
+                          if (reason !=
+                              mediaProductionUnavailableReason(
+                                selected,
+                                ActivityType.writeGuardian,
+                              ))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(reason, style: JournalPalette.small),
+                            ),
+                        const SizedBox(height: 5),
+                        const Text(
+                          'Review and confirm the prepared order in Organisation.',
+                          style: JournalPalette.small,
+                        ),
+                      ],
+                    ],
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 9,
                       runSpacing: 7,
                       children: [
-                        _assignButton(
-                          selected,
-                          ActivityType.writeGuardian,
-                          'Prepare writing order',
+                        OutlinedButton.icon(
+                          key: const ValueKey('media-production-people'),
+                          onPressed: widget.enabled
+                              ? widget.onOpenPeople
+                              : null,
+                          icon: const Icon(Icons.people_outline, size: 18),
+                          label: const Text('Open People'),
                         ),
-                        _assignButton(
-                          selected,
-                          ActivityType.streamGuardian,
-                          'Prepare streaming order',
+                        OutlinedButton.icon(
+                          key: const ValueKey('media-production-bases'),
+                          onPressed: widget.enabled ? widget.onOpenBases : null,
+                          icon: const Icon(Icons.home_outlined, size: 18),
+                          label: const Text('Manage studios in Bases'),
                         ),
                       ],
                     ),
-                    if (mediaProductionUnavailableReason(
-                          selected,
-                          ActivityType.writeGuardian,
-                        )
-                        case final String reason)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(reason, style: JournalPalette.small),
-                      ),
-                    if (mediaProductionUnavailableReason(
-                          selected,
-                          ActivityType.streamGuardian,
-                        )
-                        case final String reason)
-                      if (reason !=
-                          mediaProductionUnavailableReason(
-                            selected,
-                            ActivityType.writeGuardian,
-                          ))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(reason, style: JournalPalette.small),
-                        ),
-                    const SizedBox(height: 5),
-                    const Text(
-                      'Review and confirm the prepared order in Organisation.',
+                    Text(
+                      studios.isEmpty
+                          ? 'No LCS location has a studio. Writing needs no studio.'
+                          : 'Studios: ${studios.map((s) => s.getName(includeCity: true)).join('; ')}. '
+                                'Crew must be at a studio to choose streaming; their home base '
+                                'must also have one for the daily order to continue.',
                       style: JournalPalette.small,
                     ),
                   ],
-                ],
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 9,
-                  runSpacing: 7,
+                ),
+              );
+              final opinion = _column(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    OutlinedButton.icon(
-                      key: const ValueKey('media-production-people'),
-                      onPressed: widget.enabled ? widget.onOpenPeople : null,
-                      icon: const Icon(Icons.people_outline, size: 18),
-                      label: const Text('Open People'),
+                    const Text('Public opinion', style: JournalPalette.heading),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Daily posts and streams influence a random issue. They do not create a separate archived article. '
+                      'On ${nextMediaProductionReview(game.date)}, that influence and sleeper work '
+                      'compete with Conservative media and a random roll.',
+                      key: const ValueKey('media-production-feedback-loop'),
+                      style: JournalPalette.body,
                     ),
+                    const SizedBox(height: 9),
+                    Text(
+                      'Current accumulated influence: $influenceTotal net power',
+                      key: const ValueKey('media-production-influence-total'),
+                      style: JournalPalette.heading,
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Power measures influence from all activities. About 66% of each '
+                      'issue’s influence carries over each month.',
+                      style: JournalPalette.small,
+                    ),
+                    const SizedBox(height: 7),
+                    if (influence.isEmpty)
+                      const Text(
+                        'No background influence accumulated yet. Confirm a media '
+                        'order and advance a day to begin.',
+                        key: ValueKey('media-production-no-influence'),
+                        style: JournalPalette.body,
+                      ),
+                    if (widget.onOpenArchive != null) ...[
+                      const SizedBox(height: 7),
+                      OutlinedButton.icon(
+                        key: const ValueKey('media-production-archive'),
+                        onPressed: widget.enabled ? widget.onOpenArchive : null,
+                        icon: const Icon(Icons.newspaper_outlined, size: 18),
+                        label: const Text('Review Archive & opinion'),
+                      ),
+                    ],
+                    if (influence.isNotEmpty)
+                      Material(
+                        color: Colors.transparent,
+                        child: ExpansionTile(
+                          key: PageStorageKey(
+                            'media-production-influence-breakdown:${game.gameState.uniqueGameId}',
+                          ),
+                          title: Text(
+                            'Issue breakdown (${influence.length})',
+                            style: JournalPalette.body,
+                          ),
+                          tilePadding: EdgeInsets.zero,
+                          childrenPadding: const EdgeInsets.only(bottom: 8),
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final entry in influence)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 3),
+                                    child: Text(
+                                      '${entry.key.label}: ${entry.value > 0 ? '+' : ''}${entry.value} power',
+                                      key: ValueKey(
+                                        'media-influence:${entry.key.name}',
+                                      ),
+                                      style: JournalPalette.small,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              );
+              final edition = _column(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Special edition',
+                      style: JournalPalette.heading,
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'On ${nextMediaProductionReview(game.date)}, if you have evidence in LCS stores, '
+                      'the game automatically asks whether to publish one type. '
+                      'Publishing spends one copy. Decline to keep it. '
+                      'Decide before sleepers carry out their monthly orders. '
+                      'Files they find must wait until the next edition. '
+                      'Disbanding skips publication.',
+                      key: const ValueKey('media-production-monthly-timing'),
+                      style: JournalPalette.body,
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      '${publishers.length} active '
+                      '${publishers.length == 1 ? 'contributor' : 'contributors'} '
+                      'currently assigned for special-edition reach.',
+                      key: const ValueKey('media-production-publisher-count'),
+                      style: JournalPalette.heading,
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Keep contributors on assignment at month’s end. Most exposés use '
+                      'the staff count plus the best Writing roll, or Persuasion roll minus 5 for a streamer. '
+                      'An unstaffed edition usually reaches few people. Check Archive for the story and its effects. '
+                      'Some secrets provoke retaliation.',
+                      key: ValueKey('media-production-edition-staffing'),
+                      style: JournalPalette.body,
+                    ),
+                    const SizedBox(height: 9),
+                    if (evidence.isEmpty)
+                      const Text(
+                        'No publishable evidence stored at LCS-controlled locations. '
+                        'Recovered files must reach your stores to appear here.',
+                        key: ValueKey('media-production-no-evidence'),
+                        style: JournalPalette.small,
+                      )
+                    else
+                      for (final stock in evidence)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 7),
+                          child: Text(
+                            '${stock.name} · ${stock.quantity} '
+                            '${stock.quantity == 1 ? 'copy' : 'copies'}'
+                            '\n${stock.site.getName(includeCity: true)}',
+                            key: ValueKey(
+                              'media-evidence:${stock.site.id}:${stock.typeId}',
+                            ),
+                            style: JournalPalette.body,
+                          ),
+                        ),
+                    const SizedBox(height: 7),
                     OutlinedButton.icon(
-                      key: const ValueKey('media-production-bases'),
-                      onPressed: widget.enabled ? widget.onOpenBases : null,
-                      icon: const Icon(Icons.home_outlined, size: 18),
-                      label: const Text('Manage studios in Bases'),
+                      key: const ValueKey('media-production-stores'),
+                      onPressed: widget.enabled ? widget.onOpenStores : null,
+                      icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                      label: const Text('Open Stores'),
                     ),
                   ],
                 ),
-                Text(
-                  studios.isEmpty
-                      ? 'No LCS location has a studio. Writing needs no studio.'
-                      : 'Studios: ${studios.map((s) => s.getName(includeCity: true)).join('; ')}. '
-                            'Crew must be at a studio to choose streaming; their home base '
-                            'must also have one for the daily order to continue.',
-                  style: JournalPalette.small,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          _card(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '2 · Follow the influence you build',
-                  style: JournalPalette.heading,
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Daily posts and streams add background influence on a random '
-                  'issue. They do not create a separate archived article each day. '
-                  'The next monthly opinion update is ${nextMediaProductionReview(game.date)}: '
-                  'accumulated influence and sleeper work compete with '
-                  'Conservative media and a random roll. An opinion gain is not '
-                  'guaranteed.',
-                  key: const ValueKey('media-production-feedback-loop'),
-                  style: JournalPalette.body,
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  'Current accumulated influence: $influenceTotal net power',
-                  key: const ValueKey('media-production-influence-total'),
-                  style: JournalPalette.heading,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'This includes all contributing activities and influence carried '
-                  'from earlier months. Power is not an article count or a '
-                  'percentage-point change. After the monthly update, about 66% '
-                  'of each issue’s background influence carries forward.',
-                  style: JournalPalette.small,
-                ),
-                const SizedBox(height: 7),
-                if (influence.isEmpty)
-                  const Text(
-                    'No background influence accumulated yet. Confirm a media '
-                    'order and advance a day to begin.',
-                    key: ValueKey('media-production-no-influence'),
-                    style: JournalPalette.body,
-                  ),
-                if (widget.onOpenArchive != null) ...[
-                  const SizedBox(height: 7),
-                  OutlinedButton.icon(
-                    key: const ValueKey('media-production-archive'),
-                    onPressed: widget.enabled ? widget.onOpenArchive : null,
-                    icon: const Icon(Icons.newspaper_outlined, size: 18),
-                    label: const Text('Review Archive & opinion'),
+              );
+              if (bounds.maxWidth < 1080 * scale) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [assignments, opinion, edition],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: assignments),
+                  const SizedBox(width: 32),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [opinion, edition],
+                    ),
                   ),
                 ],
-                if (influence.isNotEmpty)
-                  Material(
-                    color: Colors.transparent,
-                    child: ExpansionTile(
-                      key: PageStorageKey(
-                        'media-production-influence-breakdown:${game.gameState.uniqueGameId}',
-                      ),
-                      title: Text(
-                        'Issue breakdown (${influence.length})',
-                        style: JournalPalette.body,
-                      ),
-                      tilePadding: EdgeInsets.zero,
-                      childrenPadding: const EdgeInsets.only(bottom: 8),
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final entry in influence)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 3),
-                                child: Text(
-                                  '${entry.key.label}: ${entry.value > 0 ? '+' : ''}${entry.value} power',
-                                  key: ValueKey(
-                                    'media-influence:${entry.key.name}',
-                                  ),
-                                  style: JournalPalette.small,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          _card(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '3 · Keep evidence for a special edition',
-                  style: JournalPalette.heading,
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Next monthly decision: ${nextMediaProductionReview(game.date)}. '
-                  'When evidence is available and you advance into the new month, '
-                  'the game automatically asks '
-                  'whether to publish one evidence type held at an LCS-controlled '
-                  'location. Publishing consumes one copy immediately; declining '
-                  'keeps it for later. The publication decision comes before '
-                  'sleepers carry out their monthly orders, so files they obtain '
-                  'then are available for a later edition. '
-                  'The decision is skipped while disbanding.',
-                  key: const ValueKey('media-production-monthly-timing'),
-                  style: JournalPalette.body,
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  '${publishers.length} active '
-                  '${publishers.length == 1 ? 'contributor' : 'contributors'} '
-                  'currently assigned for special-edition reach.',
-                  key: const ValueKey('media-production-publisher-count'),
-                  style: JournalPalette.heading,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Keep media staff available and assigned when the month starts. '
-                  'For most exposés, reach uses the number of contributors plus '
-                  'their best Writing roll, or Persuasion roll minus 5 for a '
-                  'streamer. More skilled staff can improve reception; publishing '
-                  'without staff is possible but usually has little impact. '
-                  'The published story and its recorded opinion effects appear '
-                  'in Archive. Some secrets can provoke retaliation.',
-                  key: ValueKey('media-production-edition-staffing'),
-                  style: JournalPalette.body,
-                ),
-                const SizedBox(height: 9),
-                if (evidence.isEmpty)
-                  const Text(
-                    'No publishable evidence stored at LCS-controlled locations. '
-                    'Recovered files must reach your stores to appear here.',
-                    key: ValueKey('media-production-no-evidence'),
-                    style: JournalPalette.small,
-                  )
-                else
-                  for (final stock in evidence)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 7),
-                      child: Text(
-                        '${stock.name} · ${stock.quantity} '
-                        '${stock.quantity == 1 ? 'copy' : 'copies'}'
-                        '\n${stock.site.getName(includeCity: true)}',
-                        key: ValueKey(
-                          'media-evidence:${stock.site.id}:${stock.typeId}',
-                        ),
-                        style: JournalPalette.body,
-                      ),
-                    ),
-                const SizedBox(height: 7),
-                OutlinedButton.icon(
-                  key: const ValueKey('media-production-stores'),
-                  onPressed: widget.enabled ? widget.onOpenStores : null,
-                  icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                  label: const Text('Open Stores'),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ],
       ),

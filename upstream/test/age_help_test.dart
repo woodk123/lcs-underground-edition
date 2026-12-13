@@ -102,6 +102,24 @@ void main() {
     },
   );
 
+  testWidgets('the age panel states the absence of modifiers once', (
+    tester,
+  ) async {
+    final person = game.pool.first
+      ..body = HumanoidBody()
+      ..birthDate = DateTime(game.gameState.date.year - 22);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildJournalTheme(),
+        home: Scaffold(body: AgeEffects(person: person)),
+      ),
+    );
+    expect(find.text('No age attribute modifiers.'), findsOneWidget);
+    expect(find.textContaining('Age modifiers:'), findsNothing);
+    expect(find.text('Already included in displayed stats.'), findsNothing);
+    expect(find.text('How age affects this character'), findsOneWidget);
+  });
+
   for (final layout in [
     (1280.0, 800.0, 1.0),
     (800.0, 600.0, 1.5),
@@ -127,9 +145,8 @@ void main() {
           MaterialApp(
             theme: buildJournalTheme(),
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(layout.$3)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(layout.$3)),
               child: child!,
             ),
             home: Scaffold(

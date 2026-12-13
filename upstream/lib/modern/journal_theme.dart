@@ -6,55 +6,57 @@ import 'package:flutter/services.dart';
 /// Reading preference shared by journal pages and app-level overlays.
 final journalReadingScale = ValueNotifier<double>(1);
 
-/// Material colours observed in the original Gangsters organiser, with new
-/// artwork and contrast chosen for live, scalable Flutter text.
+/// Newsprint, black ink and a second plate for vermilion. Keep status
+/// colours distinct from the editorial accent and selection highlight.
 abstract final class JournalPalette {
-  static const desk = Color(0xFF29251D);
-  static const leather = Color(0xFF4A241E);
-  static const page = Color(0xFFE9E6CD);
-  static const card = Color(0xFFF4EFDB);
-  static const inset = Color(0xFFE1DFC4);
-  static const ink = Color(0xFF25291F);
-  static const muted = Color(0xFF585E47);
-  static const rule = Color(0xFFA1A184);
-  static const brass = Color(0xFFA29156);
-  static const brassLight = Color(0xFFE1D5A7);
-  static const brassDark = Color(0xFF625431);
-  static const binding = Color(0xFF8C3829);
-  static const olive = Color(0xFF455D35);
-  static const selected = Color(0xFFF2DFA2);
-  static const danger = Color(0xFF9B312D);
+  static const desk = Color(0xFF171714);
+  static const leather = Color(0xFF24241F);
+  static const page = Color(0xFFF3EBD8);
+  static const card = Color(0xFFFFFAED);
+  static const inset = Color(0xFFE6DDC8);
+  static const ink = Color(0xFF1D1D1A);
+  static const muted = Color(0xFF57544A);
+  static const rule = Color(0xFFA79F8A);
+  static const brass = Color(0xFF998360);
+  static const brassLight = Color(0xFFE7D9BC);
+  static const brassDark = Color(0xFF534737);
+  static const binding = Color(0xFFB82D1A);
+  static const olive = Color(0xFF255347);
+  static const selected = Color(0xFFFFD68A);
+  static const danger = Color(0xFF9E1919);
+  static const display = 'Anton';
+  static const sans = 'ModernSans';
   static const paperAsset = 'assets/modern/journal_paper_v1.webp';
   static const leatherAsset = 'assets/modern/journal_leather_v1.webp';
   static const serif = 'JournalSerif';
 
   static const title = TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: ['ModernSans'],
-    fontSize: 23,
-    fontWeight: FontWeight.w700,
+    fontFamily: display,
+    fontFamilyFallback: [sans],
+    fontSize: 24,
+    fontWeight: FontWeight.w400,
     height: 1.2,
     color: ink,
   );
   static const heading = TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: ['ModernSans'],
+    fontFamily: sans,
+    fontFamilyFallback: ['SourceCodePro'],
     fontSize: 17,
     fontWeight: FontWeight.w700,
     height: 1.3,
     color: ink,
   );
   static const body = TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: ['ModernSans'],
+    fontFamily: sans,
+    fontFamilyFallback: ['SourceCodePro'],
     fontSize: 14,
     height: 1.45,
     color: ink,
     fontFeatures: [FontFeature.tabularFigures()],
   );
   static const small = TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: ['ModernSans'],
+    fontFamily: sans,
+    fontFamilyFallback: ['SourceCodePro'],
     fontSize: 12,
     height: 1.4,
     color: muted,
@@ -244,7 +246,31 @@ class _JournalIconPainter extends CustomPainter {
       image,
       source,
       destination,
-      Paint()..filterQuality = FilterQuality.medium,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        // Convert only the illustrated chapter emblems to a two-tone print.
+        ..colorFilter = const ColorFilter.matrix([
+          .35,
+          1.16,
+          .12,
+          0,
+          -70,
+          .33,
+          1.07,
+          .11,
+          0,
+          -67,
+          .27,
+          .87,
+          .09,
+          0,
+          -54,
+          0,
+          0,
+          0,
+          1,
+          0,
+        ]),
     );
   }
 
@@ -255,8 +281,8 @@ class _JournalIconPainter extends CustomPainter {
 
 ThemeData buildJournalTheme() {
   final scheme = ColorScheme.fromSeed(
-    seedColor: JournalPalette.olive,
-    primary: JournalPalette.olive,
+    seedColor: JournalPalette.binding,
+    primary: JournalPalette.binding,
     onPrimary: JournalPalette.card,
     secondary: JournalPalette.brassDark,
     onSecondary: JournalPalette.card,
@@ -264,17 +290,53 @@ ThemeData buildJournalTheme() {
     onTertiary: JournalPalette.card,
     surface: JournalPalette.page,
     onSurface: JournalPalette.ink,
+    onSurfaceVariant: JournalPalette.muted,
+    surfaceContainer: JournalPalette.page,
+    surfaceContainerHigh: JournalPalette.card,
+    surfaceContainerHighest: JournalPalette.inset,
+    secondaryContainer: JournalPalette.selected,
+    onSecondaryContainer: JournalPalette.ink,
+    surfaceTint: Colors.transparent,
     error: JournalPalette.danger,
     outline: JournalPalette.rule,
   );
   return ThemeData(
     useMaterial3: true,
-    fontFamily: JournalPalette.serif,
-    fontFamilyFallback: const ['ModernSans'],
+    fontFamily: JournalPalette.sans,
     extensions: const [JournalVisuals()],
     colorScheme: scheme,
     scaffoldBackgroundColor: JournalPalette.desk,
     canvasColor: JournalPalette.page,
+    splashFactory: NoSplash.splashFactory,
+    dialogTheme: const DialogThemeData(
+      backgroundColor: JournalPalette.page,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: JournalPalette.ink, width: 2),
+      ),
+      titleTextStyle: JournalPalette.title,
+      contentTextStyle: JournalPalette.body,
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: JournalPalette.card,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: JournalPalette.ink),
+      ),
+      textStyle: JournalPalette.body,
+    ),
+    chipTheme: const ChipThemeData(
+      shape: RoundedRectangleBorder(),
+      side: BorderSide(color: JournalPalette.ink),
+      backgroundColor: JournalPalette.card,
+      selectedColor: JournalPalette.selected,
+      secondarySelectedColor: JournalPalette.selected,
+      checkmarkColor: JournalPalette.ink,
+      labelStyle: JournalPalette.body,
+      secondaryLabelStyle: JournalPalette.body,
+    ),
+    scrollbarTheme: const ScrollbarThemeData(
+      radius: Radius.zero,
+      thickness: WidgetStatePropertyAll(7),
+    ),
     dividerColor: JournalPalette.rule,
     focusColor: JournalPalette.selected,
     disabledColor: JournalPalette.muted,
@@ -288,8 +350,7 @@ ThemeData buildJournalTheme() {
       bodyMedium: JournalPalette.body,
       bodySmall: JournalPalette.small,
       labelLarge: TextStyle(
-        fontFamily: JournalPalette.serif,
-        fontFamilyFallback: ['ModernSans'],
+        fontFamily: JournalPalette.sans,
         fontSize: 13,
         fontWeight: FontWeight.w700,
         height: 1.3,
@@ -304,9 +365,7 @@ ThemeData buildJournalTheme() {
           FilledButton.styleFrom(
             minimumSize: const Size(44, 42),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(3),
-            ),
+            shape: const RoundedRectangleBorder(),
             textStyle: JournalPalette.body.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -328,9 +387,7 @@ ThemeData buildJournalTheme() {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             foregroundColor: JournalPalette.ink,
             backgroundColor: JournalPalette.card,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(3),
-            ),
+            shape: const RoundedRectangleBorder(),
             side: const BorderSide(color: JournalPalette.brassDark),
             textStyle: JournalPalette.body.copyWith(
               fontWeight: FontWeight.w700,
@@ -349,8 +406,9 @@ ThemeData buildJournalTheme() {
     textButtonTheme: TextButtonThemeData(
       style:
           TextButton.styleFrom(
+            shape: const RoundedRectangleBorder(),
             minimumSize: const Size(44, 40),
-            foregroundColor: JournalPalette.olive,
+            foregroundColor: JournalPalette.binding,
             textStyle: JournalPalette.body.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -373,6 +431,7 @@ ThemeData buildJournalTheme() {
     iconButtonTheme: IconButtonThemeData(
       style:
           IconButton.styleFrom(
+            shape: const RoundedRectangleBorder(),
             minimumSize: const Size(42, 42),
             foregroundColor: JournalPalette.ink,
           ).copyWith(
@@ -397,11 +456,11 @@ ThemeData buildJournalTheme() {
       contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       border: OutlineInputBorder(
         borderSide: BorderSide(color: JournalPalette.brassDark),
-        borderRadius: BorderRadius.all(Radius.circular(3)),
+        borderRadius: BorderRadius.zero,
       ),
       focusedBorder: OutlineInputBorder(
         borderSide: BorderSide(color: JournalPalette.olive, width: 2),
-        borderRadius: BorderRadius.all(Radius.circular(3)),
+        borderRadius: BorderRadius.zero,
       ),
     ),
     tooltipTheme: const TooltipThemeData(
@@ -413,7 +472,7 @@ ThemeData buildJournalTheme() {
       ),
       decoration: BoxDecoration(
         color: JournalPalette.ink,
-        borderRadius: BorderRadius.all(Radius.circular(3)),
+        borderRadius: BorderRadius.zero,
       ),
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       waitDuration: Duration(milliseconds: 450),
@@ -431,41 +490,27 @@ BoxDecoration journalPaperDecoration({bool inset = false}) => BoxDecoration(
   image: const DecorationImage(
     image: AssetImage(JournalPalette.paperAsset),
     fit: BoxFit.cover,
-    opacity: 0.22,
+    opacity: 0.09,
     filterQuality: FilterQuality.low,
   ),
   border: Border.all(color: JournalPalette.rule),
-  borderRadius: BorderRadius.circular(3),
-  boxShadow: const [
-    BoxShadow(color: Color(0x16000000), blurRadius: 3, offset: Offset(1, 2)),
-  ],
 );
 
 BoxDecoration journalTabDecoration({
   bool selected = false,
   bool enabled = true,
 }) => BoxDecoration(
-  gradient: LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: selected
-        ? const [JournalPalette.card, JournalPalette.selected]
-        : const [JournalPalette.page, JournalPalette.inset],
+  color: selected
+      ? JournalPalette.selected
+      : enabled
+      ? JournalPalette.card
+      : JournalPalette.inset,
+  border: Border(
+    bottom: BorderSide(
+      color: selected ? JournalPalette.binding : JournalPalette.rule,
+      width: selected ? 3 : 1,
+    ),
   ),
-  border: Border.all(
-    color: selected ? JournalPalette.binding : JournalPalette.brassDark,
-    width: selected ? 2 : 1,
-  ),
-  borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
-  boxShadow: enabled
-      ? const [
-          BoxShadow(
-            color: Color(0x26000000),
-            offset: Offset(0, -1),
-            blurRadius: 2,
-          ),
-        ]
-      : const [],
 );
 
 /// A quiet live panel on the journal page, optionally with ledger ruling.
@@ -508,8 +553,7 @@ class _LedgerRuling extends CustomPainter {
   bool shouldRepaint(covariant _LedgerRuling oldDelegate) => false;
 }
 
-/// Decorative spine. It neither handles input nor contributes spoken content.
-/// The three pairs of brass rings match the original organiser's structure.
+/// A newspaper column gutter. It never intercepts input.
 class JournalBinding extends StatelessWidget {
   const JournalBinding({super.key, this.width = 26});
   final double width;
@@ -530,62 +574,14 @@ class _BindingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final spine = Rect.fromLTWH(
-      size.width * .28,
-      0,
-      size.width * .44,
-      size.height,
-    );
+    final x = (size.width / 2).floorToDouble();
+    final pen = Paint()..color = JournalPalette.rule;
+    canvas.drawLine(Offset(x, 0), Offset(x, size.height), pen);
+    if (size.height < 48) return;
     canvas.drawRect(
-      spine,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [
-            JournalPalette.brassDark,
-            JournalPalette.binding,
-            Color(0xFF5B251E),
-            JournalPalette.binding,
-          ],
-        ).createShader(spine),
+      Rect.fromLTWH(x - 1, 0, 3, 32),
+      pen..color = JournalPalette.binding,
     );
-    canvas.drawLine(
-      Offset(size.width * .47, 0),
-      Offset(size.width * .47, size.height),
-      Paint()
-        ..color = JournalPalette.brassLight.withValues(alpha: .5)
-        ..strokeWidth = 1,
-    );
-    if (size.height < 12) return;
-    for (final fraction in [.045, .5, .955]) {
-      for (final displacement in [-5.0, 5.0]) {
-        final y = (size.height * fraction + displacement).clamp(
-          3.0,
-          size.height - 3,
-        );
-        final ring = RRect.fromRectAndRadius(
-          Rect.fromLTWH(1, y - 3, size.width - 2, 6),
-          const Radius.circular(3),
-        );
-        canvas.drawRRect(
-          ring.shift(const Offset(0, 1.5)),
-          Paint()..color = const Color(0x5C000000),
-        );
-        canvas.drawRRect(
-          ring,
-          Paint()
-            ..shader = const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                JournalPalette.brassDark,
-                JournalPalette.brassLight,
-                JournalPalette.brass,
-                JournalPalette.brassDark,
-              ],
-            ).createShader(ring.outerRect),
-        );
-      }
-    }
   }
 
   @override

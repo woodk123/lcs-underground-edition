@@ -1,32 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lcs_new_age/modern/journal_preferences.dart';
 import 'package:lcs_new_age/modern/journal_theme.dart';
 
 const _ink = JournalPalette.ink;
 const _paper = JournalPalette.page;
-const _muted = JournalPalette.muted;
 const _vermilion = JournalPalette.binding;
-const _teal = JournalPalette.olive;
-const _line = JournalPalette.rule;
 
-/// Detached shell navigation: availability and routing belong to the shell.
+/// Detached shell navigation. Availability and routing belong to the shell.
 @immutable
 class ModernShellSection {
   const ModernShellSection({
     required this.id,
-    required this.icon,
     required this.label,
     required this.shortLabel,
     required this.selected,
     required this.onSelect,
   });
   final int id;
-  final IconData icon;
   final String label, shortLabel;
   final bool selected;
   final VoidCallback? onSelect;
 }
 
+/// The same identity, live campaign figures and tools frame the specialist
+/// readers and Classic. Only a live site supplies a location and floor.
 class ModernShellTopBar extends StatelessWidget {
   const ModernShellTopBar({
     super.key,
@@ -37,8 +35,9 @@ class ModernShellTopBar extends StatelessWidget {
     required this.onTextScale,
     required this.onClassic,
     required this.onHelp,
+    this.location,
   });
-  final String? date, funds;
+  final String? date, funds, location;
   final double textScale;
   final bool classic;
   final ValueChanged<double> onTextScale;
@@ -47,85 +46,137 @@ class ModernShellTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      final narrow = bounds.maxWidth < 650;
-      return Container(
-        height: 60,
-        padding: EdgeInsets.symmetric(horizontal: narrow ? 8 : 18),
+      final narrow = bounds.maxWidth / textScale < 590;
+      final compact =
+          narrow || location != null && bounds.maxWidth / textScale < 840;
+      return Material(
         color: _ink,
-        child: Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
+        child: SizedBox(
+          height: textScale > 1.25 ? 60 : 52,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ColoredBox(
                 color: _vermilion,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Icon(Icons.bolt, color: _paper, size: 23),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              narrow ? 'LCS' : 'LIBERAL CRIME SQUAD',
-              style: TextStyle(
-                color: _paper,
-                fontSize: narrow ? 13 : 14,
-                fontWeight: FontWeight.w800,
-                letterSpacing: narrow ? 0 : 1,
-              ),
-            ),
-            const Spacer(),
-            if (date != null) ...[
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    date!,
-                    key: const ValueKey('campaign-date'),
-                    style: const TextStyle(color: _paper, fontSize: 12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: SvgPicture.asset(
+                    'assets/modern/app_mark.svg',
+                    width: 40,
+                    height: 40,
+                    excludeFromSemantics: true,
                   ),
-                  Text(
-                    funds!,
-                    key: const ValueKey('campaign-funds'),
-                    style: const TextStyle(
-                      color: Color(0xFFB2C1BA),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      flex: compact ? 1 : 3,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          compact ? 'LCS' : 'LIBERAL CRIME SQUAD',
+                          style: JournalPalette.title.copyWith(
+                            color: _paper,
+                            fontSize: 22,
+                            letterSpacing: .5,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    if (location != null || classic) ...[
+                      const VerticalDivider(
+                        color: JournalPalette.rule,
+                        width: 26,
+                        indent: 12,
+                        endIndent: 12,
+                      ),
+                      Flexible(
+                        flex: 4,
+                        child: Tooltip(
+                          message: location ?? 'Classic',
+                          child: Text(
+                            location ?? 'Classic',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: JournalPalette.body.copyWith(
+                              height: 1.2,
+                              color: _paper,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              SizedBox(width: narrow ? 4 : 18),
-            ],
-            PopupMenuButton<double>(
-              tooltip: 'Reading size',
-              initialValue: textScale,
-              onSelected: onTextScale,
-              icon: const Icon(Icons.text_fields, color: _paper, size: 22),
-              itemBuilder: (_) => [
-                for (final scale in [1.0, 1.25, 1.5])
-                  PopupMenuItem(
-                    value: scale,
-                    child: Text('${(scale * 100).round()}%'),
+              if (date != null)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: narrow ? 6 : 16),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        date!,
+                        key: const ValueKey('campaign-date'),
+                        style: JournalPalette.small.copyWith(
+                          color: _paper,
+                          height: 1.25,
+                        ),
+                      ),
+                      if (funds != null)
+                        Text(
+                          funds!,
+                          key: const ValueKey('campaign-funds'),
+                          style: JournalPalette.body.copyWith(
+                            height: 1.25,
+                            color: JournalPalette.selected,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                    ],
                   ),
-              ],
-            ),
-            const JournalPreferencesButton(color: _paper),
-            IconButton(
-              tooltip: 'Switch readable / classic view',
-              onPressed: onClassic,
-              icon: Icon(
-                classic ? Icons.view_agenda_outlined : Icons.terminal,
+                ),
+              Material(
                 color: _paper,
-                size: 22,
+                child: Row(
+                  children: [
+                    PopupMenuButton<double>(
+                      tooltip: 'Reading size',
+                      initialValue: textScale,
+                      onSelected: onTextScale,
+                      icon: const Icon(Icons.text_fields, size: 22),
+                      itemBuilder: (_) => [
+                        for (final scale in [1.0, 1.25, 1.5])
+                          PopupMenuItem(
+                            value: scale,
+                            child: Text('${(scale * 100).round()}%'),
+                          ),
+                      ],
+                    ),
+                    const JournalPreferencesButton(),
+                    IconButton(
+                      tooltip: 'Switch readable / classic view',
+                      onPressed: onClassic,
+                      icon: Icon(
+                        classic ? Icons.view_agenda_outlined : Icons.terminal,
+                        size: 22,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Field guide',
+                      onPressed: onHelp,
+                      icon: const Icon(Icons.help_outline, size: 22),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Field guide',
-              onPressed: onHelp,
-              icon: const Icon(Icons.help_outline, color: _paper, size: 22),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     },
@@ -133,130 +184,72 @@ class ModernShellTopBar extends StatelessWidget {
 }
 
 class ModernShellSectionStrip extends StatelessWidget {
-  const ModernShellSectionStrip({super.key, required this.sections});
-  final List<ModernShellSection> sections;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 44,
-    decoration: const BoxDecoration(
-      color: JournalPalette.inset,
-      border: Border(bottom: BorderSide(color: _line)),
-    ),
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final section in sections)
-            TextButton(
-              key: ValueKey('section:${section.id}'),
-              onPressed: section.onSelect,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                foregroundColor: section.selected ? _teal : _ink,
-                backgroundColor: section.selected
-                    ? _teal.withValues(alpha: .1)
-                    : null,
-              ),
-              child: Text(
-                section.shortLabel,
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
-class ModernShellSidebar extends StatelessWidget {
-  const ModernShellSidebar({
+  const ModernShellSectionStrip({
     super.key,
     required this.sections,
-    required this.note,
     this.onSaveExit,
   });
   final List<ModernShellSection> sections;
-  final String note;
   final VoidCallback? onSaveExit;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 190,
-    height: double.infinity,
-    decoration: const BoxDecoration(
-      color: JournalPalette.inset,
-      border: Border(right: BorderSide(color: _line)),
-    ),
-    padding: const EdgeInsets.fromLTRB(10, 18, 10, 12),
-    child: SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'THE MOVEMENT',
-            style: TextStyle(
-              color: _muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.5,
-            ),
-          ),
-          const SizedBox(height: 16),
-          for (final section in sections) _nav(section),
-          const SizedBox(height: 12),
-          const Divider(),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
-              note,
-              style: const TextStyle(color: _muted, fontSize: 11),
-            ),
-          ),
-          if (onSaveExit != null)
-            TextButton.icon(
-              onPressed: onSaveExit,
-              icon: const Icon(Icons.save_outlined, size: 18),
-              label: const Text('Save & exit'),
-            ),
-        ],
-      ),
-    ),
-  );
-  Widget _nav(ModernShellSection section) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: TextButton(
-        key: ValueKey('section:${section.id}'),
-        onPressed: section.onSelect,
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          backgroundColor: section.selected
-              ? _teal.withValues(alpha: .1)
-              : Colors.transparent,
-          foregroundColor: section.selected ? _teal : _ink,
-          disabledForegroundColor: _muted.withValues(alpha: .65),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-        ),
-        child: Row(
-          children: [
-            Icon(section.icon, size: 19),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                section.label,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final short = bounds.maxWidth / scale < 1050;
+      return Material(
+        color: _ink,
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final section in sections)
+                Expanded(
+                  flex: (short ? section.shortLabel : section.label).length + 5,
+                  child: Semantics(
+                    selected: section.selected,
+                    child: TextButton(
+                      key: ValueKey('section:${section.id}'),
+                      onPressed: section.onSelect,
+                      style: _tabStyle(section.selected),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(short ? section.shortLabel : section.label),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
+              if (onSaveExit != null)
+                TextButton(
+                  onPressed: onSaveExit,
+                  style: _tabStyle(false),
+                  child: const Text('Save & exit'),
+                ),
+            ],
+          ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
+
+  ButtonStyle _tabStyle(bool active) =>
+      TextButton.styleFrom(
+        foregroundColor: _paper,
+        disabledForegroundColor: JournalPalette.rule,
+        backgroundColor: active ? _vermilion : _ink,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        textStyle: JournalPalette.title.copyWith(
+          fontSize: 16,
+          letterSpacing: .25,
+        ),
+      ).copyWith(
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? const BorderSide(color: JournalPalette.selected, width: 2)
+              : BorderSide.none,
+        ),
+      );
 }
 
 class ModernShellStatusBar extends StatelessWidget {
@@ -264,34 +257,40 @@ class ModernShellStatusBar extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 24,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: const BoxDecoration(
-      color: JournalPalette.inset,
-      border: Border(top: BorderSide(color: _line)),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 5,
-          height: 5,
-          decoration: const BoxDecoration(color: _teal, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10, color: _muted),
+  Widget build(BuildContext context) => ColoredBox(
+    color: _ink,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      child: Row(
+        children: [
+          Expanded(
+            child: Tooltip(
+              message: text,
+              excludeFromSemantics: true,
+              child: Text(
+                text,
+                // Keep the operation map still as the reader changes.
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: JournalPalette.small.copyWith(
+                  color: _paper,
+                  height: 1.25,
+                ),
+              ),
+            ),
           ),
-        ),
-        const Text(
-          'F1  FIELD GUIDE',
-          style: TextStyle(fontSize: 9, letterSpacing: 1, color: _muted),
-        ),
-      ],
+          const SizedBox(width: 14),
+          Text(
+            'F1  FIELD GUIDE',
+            style: JournalPalette.small.copyWith(
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+              color: JournalPalette.selected,
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

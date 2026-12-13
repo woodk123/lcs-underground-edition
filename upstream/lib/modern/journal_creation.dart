@@ -31,7 +31,7 @@ final _effectPattern = RegExp(
 );
 final _effectClausePattern = RegExp(r'[-+−]\d+\s+[^,]+');
 
-/// The original campaign/founder readers presented as an open journal.
+/// A printed founding record for the original campaign and founder readers.
 /// Selections dispatch one existing key. Reading the dossier never dispatches,
 /// rolls, constructs a new person or trains the founder. Portrait choices are
 /// dispatched to the identity reader as explicit cosmetic actions.
@@ -138,9 +138,9 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
         builder: (context, bounds) {
           final creation = widget.context;
           final revision = widget.console.revision.value;
-          final narrow = bounds.maxWidth < 1000;
-          final margin = narrow ? 10.0 : 18.0;
-          final dossierWidth = narrow ? 246.0 : 330.0;
+          final narrow = bounds.maxWidth < 1100;
+          final margin = narrow ? 10.0 : 16.0;
+          final dossierWidth = (bounds.maxWidth * .30).clamp(246.0, 410.0);
           final footerChoices = creation.choices
               .where(
                 (choice) =>
@@ -155,54 +155,73 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
                     creation.portraitChoices.isEmpty,
               )
               .toList();
-          return DecoratedBox(
+          return ColoredBox(
             key: const ValueKey('journal-creation-page'),
-            decoration: const BoxDecoration(
-              color: JournalPalette.leather,
-              image: DecorationImage(
-                image: AssetImage(JournalPalette.leatherAsset),
-                fit: BoxFit.cover,
-                opacity: .7,
-              ),
-            ),
+            color: JournalPalette.desk,
             child: Padding(
               padding: EdgeInsets.all(margin),
-              child: DefaultTextStyle.merge(
-                style: JournalPalette.body,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _masthead(creation, narrow),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: Row(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1600),
+                  child: DecoratedBox(
+                    decoration: journalPaperDecoration(),
+                    child: DefaultTextStyle.merge(
+                      style: JournalPalette.body,
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          _masthead(creation, narrow),
+                          const Divider(
+                            height: 4,
+                            thickness: 4,
+                            color: JournalPalette.ink,
+                          ),
                           Expanded(
-                            child: _mainPage(
-                              creation,
-                              answers,
-                              revision,
-                              narrow,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: _mainPage(
+                                    creation,
+                                    answers,
+                                    revision,
+                                    narrow,
+                                  ),
+                                ),
+                                const VerticalDivider(
+                                  width: 1,
+                                  thickness: 1,
+                                  color: JournalPalette.ink,
+                                ),
+                                SizedBox(
+                                  width: dossierWidth,
+                                  child: creation.founder == null
+                                      ? creation.portraitId != null
+                                            ? _portraitChooser(
+                                                creation,
+                                                revision,
+                                              )
+                                            : _chapterNotes(creation)
+                                      : _founderDossier(
+                                          creation,
+                                          creation.founder!,
+                                        ),
+                                ),
+                              ],
                             ),
                           ),
-                          JournalBinding(width: narrow ? 22 : 30),
-                          SizedBox(
-                            width: dossierWidth,
-                            child: creation.founder == null
-                                ? creation.portraitId != null
-                                      ? _portraitChooser(creation, revision)
-                                      : _chapterNotes(creation)
-                                : _founderDossier(creation, creation.founder!),
-                          ),
+                          if (creation.stage != CreationStage.name) ...[
+                            const Divider(
+                              height: 2,
+                              thickness: 2,
+                              color: JournalPalette.ink,
+                            ),
+                            _footer(creation, footerChoices, revision),
+                          ],
                         ],
                       ),
                     ),
-                    if (creation.stage != CreationStage.name) ...[
-                      const SizedBox(height: 8),
-                      _footer(creation, footerChoices, revision),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -212,47 +231,61 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
     ),
   );
 
-  Widget _masthead(CreationContext creation, bool narrow) => JournalSurface(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+  Widget _masthead(CreationContext creation, bool narrow) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: narrow ? 14 : 22, vertical: 14),
     child: Row(
       children: [
-        JournalIllustratedIcon(
-          icon: _icon(creation.stage),
-          size: narrow ? 40 : 50,
+        SizedBox.square(
+          dimension: MediaQuery.textScalerOf(context).scale(narrow ? 50 : 60),
+          child: ColoredBox(
+            color: JournalPalette.binding,
+            child: Center(
+              child: Text(
+                _folio(creation.stage),
+                semanticsLabel:
+                    'Part ${creation.stage.index + 1} of ${CreationStage.values.length}',
+                style: JournalPalette.title.copyWith(
+                  color: JournalPalette.card,
+                  fontSize: narrow ? 32 : 38,
+                ),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'THE MOVEMENT · ${_chapter(creation.stage).toUpperCase()}',
-                style: JournalPalette.small.copyWith(
-                  fontSize: 10,
-                  letterSpacing: 1,
-                ),
-              ),
               Semantics(
                 header: true,
                 child: Text(
                   creation.title,
                   key: const ValueKey('creation-title'),
                   style: JournalPalette.title.copyWith(
-                    fontSize: narrow ? 20 : 25,
+                    fontSize: narrow ? 29 : 34,
                   ),
                 ),
               ),
               if (creation.subtitle.isNotEmpty)
-                Text(creation.subtitle, style: JournalPalette.small),
+                Text(
+                  creation.subtitle,
+                  style: JournalPalette.body.copyWith(
+                    color: JournalPalette.muted,
+                  ),
+                ),
             ],
           ),
         ),
         if (creation.step != null && creation.totalSteps != null) ...[
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Text(
             '${creation.step} / ${creation.totalSteps}',
             key: const ValueKey('creation-step'),
-            style: JournalPalette.heading,
+            style: JournalPalette.title.copyWith(
+              color: JournalPalette.binding,
+              fontSize: narrow ? 26 : 32,
+            ),
           ),
         ],
         if (creation.stage == CreationStage.name) ...[
@@ -273,111 +306,235 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
     List<CreationChoice> answers,
     int revision,
     bool narrow,
-  ) => JournalSurface(
-    padding: EdgeInsets.all(narrow ? 12 : 18),
+  ) => Padding(
+    padding: EdgeInsets.fromLTRB(narrow ? 14 : 22, 14, 10, 14),
     child: Scrollbar(
       controller: _mainScroll,
       thumbVisibility: true,
-      child: SingleChildScrollView(
-        controller: _mainScroll,
-        key: const ValueKey('creation-main-scroll'),
-        primary: false,
-        padding: const EdgeInsets.only(right: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (creation.portraitChoices.isNotEmpty)
-              LayoutBuilder(
-                builder: (context, bounds) {
-                  final columns = (bounds.maxWidth / 160).floor().clamp(1, 4);
-                  final entries = creation.portraitChoices.entries.toList();
-                  return Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final entry in entries)
-                        SizedBox(
-                          width:
-                              (bounds.maxWidth - (columns - 1) * 10) / columns,
-                          child: OutlinedButton(
-                            key: ValueKey(
-                              'creation-select-portrait:${entry.value}',
-                            ),
-                            onPressed: _dispatch(entry.key, revision, creation),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Column(
-                                children: [
-                                  ExcludeSemantics(
-                                    child: FounderPortraitPreview(
-                                      portraitId: entry.value,
-                                      size: 96,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    '${entry.key} · Portrait ${entry.value + 1}',
-                                  ),
-                                  if (entry.value == creation.portraitId)
-                                    const Text('Current'),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            if (creation.prompt.isNotEmpty) ...[
-              Text(
-                creation.prompt,
-                key: const ValueKey('creation-prompt'),
-                style: JournalPalette.heading.copyWith(fontSize: 19),
-              ),
-              const SizedBox(height: 13),
-            ],
-            if (creation.stage == CreationStage.name)
-              KeyedSubtree(
-                key: const ValueKey('creation-name-input'),
-                child: widget.inputBar,
-              ),
-            for (var index = 0; index < creation.body.length; index++) ...[
-              if (creation.stage == CreationStage.background && index == 1)
-                _effects(
-                  creation.body[index],
-                  key: 'fate',
-                  actor: creation.founder,
-                  bonuses: creation.pendingBonuses,
-                  style: JournalPalette.body,
-                )
-              else
-                Text(creation.body[index], style: JournalPalette.body),
-              const SizedBox(height: 14),
-            ],
-            for (final field in creation.fields) ...[
-              _field(field, creation, revision),
-              const SizedBox(height: 10),
-            ],
-            if (answers.isNotEmpty) ...[
-              const Divider(height: 8),
-              Text(
-                creation.stage == CreationStage.background
-                    ? 'Choose the next part of your history.'
-                    : 'Choose an option.',
-                style: JournalPalette.small,
-              ),
-              const SizedBox(height: 10),
-              for (final answer in answers) ...[
-                _answer(answer, creation, revision),
-                const SizedBox(height: 9),
-              ],
-            ],
-          ],
+      child: LayoutBuilder(
+        builder: (context, bounds) => SingleChildScrollView(
+          controller: _mainScroll,
+          key: const ValueKey('creation-main-scroll'),
+          primary: false,
+          padding: const EdgeInsets.only(right: 8),
+          child:
+              creation.stage == CreationStage.background &&
+                  creation.body.isNotEmpty &&
+                  answers.isEmpty &&
+                  creation.fields.isEmpty
+              ? _fateExcerpt(creation, bounds.maxHeight)
+              : _form(creation, answers, revision, narrow),
         ),
       ),
     ),
   );
+
+  // Fate provides one first-person answer in place of the five choices.
+  Widget _fateExcerpt(CreationContext creation, double height) =>
+      ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Text(
+                    '“',
+                    style: JournalPalette.title.copyWith(
+                      fontFamily: JournalPalette.serif,
+                      color: JournalPalette.binding,
+                      fontSize: 84,
+                      fontWeight: FontWeight.w700,
+                      height: 1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (creation.prompt.isNotEmpty) ...[
+                        Text(
+                          creation.prompt,
+                          key: const ValueKey('creation-prompt'),
+                          style: JournalPalette.title.copyWith(
+                            color: JournalPalette.binding,
+                            fontSize: 26,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      for (
+                        var index = 0;
+                        index < creation.body.length;
+                        index++
+                      ) ...[
+                        if (index == 1) ...[
+                          const Divider(
+                            height: 24,
+                            thickness: 2,
+                            color: JournalPalette.ink,
+                          ),
+                          _effects(
+                            creation.body[index],
+                            key: 'fate',
+                            actor: creation.founder,
+                            bonuses: creation.pendingBonuses,
+                            style: JournalPalette.heading.copyWith(
+                              color: JournalPalette.olive,
+                            ),
+                          ),
+                        ] else
+                          Text(
+                            creation.body[index],
+                            style: JournalPalette.body.copyWith(
+                              fontFamily: JournalPalette.serif,
+                              fontSize: 26,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _form(
+    CreationContext creation,
+    List<CreationChoice> answers,
+    int revision,
+    bool narrow,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (creation.portraitChoices.isNotEmpty)
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final columns = (bounds.maxWidth / 160).floor().clamp(1, 4);
+            final entries = creation.portraitChoices.entries.toList();
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final entry in entries)
+                  SizedBox(
+                    width: (bounds.maxWidth - (columns - 1) * 10) / columns,
+                    child: OutlinedButton(
+                      key: ValueKey('creation-select-portrait:${entry.value}'),
+                      onPressed: _dispatch(entry.key, revision, creation),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.all(7),
+                        backgroundColor: entry.value == creation.portraitId
+                            ? JournalPalette.selected
+                            : JournalPalette.card,
+                      ),
+                      child: Column(
+                        children: [
+                          ExcludeSemantics(
+                            child: FounderPortraitPreview(
+                              portraitId: entry.value,
+                              size: 96,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 5,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              Text(
+                                '${entry.key} · Portrait ${entry.value + 1}',
+                              ),
+                              if (entry.value == creation.portraitId)
+                                const Icon(
+                                  Icons.check,
+                                  size: 18,
+                                  semanticLabel: 'Current',
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      if (creation.prompt.isNotEmpty) ...[
+        Text(
+          creation.prompt,
+          key: const ValueKey('creation-prompt'),
+          style: JournalPalette.heading.copyWith(
+            fontFamily: JournalPalette.serif,
+            fontSize: narrow ? 20 : 23,
+          ),
+        ),
+        const SizedBox(height: 13),
+      ],
+      if (creation.stage == CreationStage.name)
+        KeyedSubtree(
+          key: const ValueKey('creation-name-input'),
+          child: widget.inputBar,
+        ),
+      for (var index = 0; index < creation.body.length; index++) ...[
+        Text(creation.body[index], style: _narrativeStyle(creation, index)),
+        const SizedBox(height: 14),
+      ],
+      for (final field in creation.fields) ...[
+        _field(field, creation, revision),
+        const Divider(height: 1, color: JournalPalette.rule),
+      ],
+      if (answers.isNotEmpty) ...[
+        const Divider(height: 1, color: JournalPalette.ink),
+        for (final answer in answers) ...[
+          _answer(answer, creation, revision),
+          const Divider(height: 1, color: JournalPalette.rule),
+        ],
+      ],
+    ],
+  );
+
+  TextStyle _narrativeStyle(CreationContext creation, int index) {
+    if (creation.stage != CreationStage.briefing) {
+      return JournalPalette.body.copyWith(fontSize: 17);
+    }
+    if (index == 0) {
+      return JournalPalette.title.copyWith(
+        fontSize: 32,
+        color: JournalPalette.binding,
+      );
+    }
+    return JournalPalette.body.copyWith(
+      fontFamily: JournalPalette.serif,
+      fontSize: 16,
+      height: 1.6,
+      fontWeight: index == creation.body.length - 1
+          ? FontWeight.w700
+          : FontWeight.w400,
+    );
+  }
+
+  ButtonStyle _rowStyle({double vertical = 12}) =>
+      OutlinedButton.styleFrom(
+        backgroundColor: Colors.transparent,
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: vertical),
+        alignment: Alignment.centerLeft,
+      ).copyWith(
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? const BorderSide(color: JournalPalette.binding, width: 2)
+              : BorderSide.none,
+        ),
+      );
 
   Widget _field(CreationField field, CreationContext creation, int revision) {
     final activate = _dispatch(field.key, revision, creation);
@@ -385,6 +542,12 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
     final generatedName =
         creation.stage == CreationStage.identity &&
         const {'a', 'b'}.contains(normalizeConsoleKey(field.key));
+    final setup = creation.stage == CreationStage.setup;
+    final enlarged = MediaQuery.textScalerOf(context).scale(14) > 17;
+    final fieldStyle = JournalPalette.body.copyWith(
+      fontSize: setup ? 14 : 13,
+      height: 1.3,
+    );
     return Semantics(
       hint: action == null
           ? null
@@ -392,41 +555,58 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
       child: OutlinedButton(
         key: ValueKey('creation-field:${field.key}'),
         onPressed: activate,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: JournalPalette.card,
-          padding: const EdgeInsets.all(12),
-          alignment: Alignment.centerLeft,
+        style: _rowStyle(
+          vertical: setup
+              ? 20
+              : enlarged
+              ? 6
+              : 12,
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (action != null) ...[
+              JournalShortcutBadge(shortcut: action.key),
+              const SizedBox(width: 15),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(field.label, style: JournalPalette.small),
+                  Text(
+                    field.label,
+                    style: fieldStyle.copyWith(
+                      color: JournalPalette.binding,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     field.value,
-                    style: JournalPalette.heading.copyWith(fontSize: 16),
+                    style: JournalPalette.heading.copyWith(
+                      fontFamily: JournalPalette.serif,
+                      fontSize: setup ? 22 : 18,
+                    ),
                   ),
                   if (field.description.isNotEmpty) ...[
                     const SizedBox(height: 5),
-                    Text(field.description, style: JournalPalette.small),
+                    Text(
+                      field.description,
+                      style: fieldStyle.copyWith(
+                        color: JournalPalette.muted,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
                   ],
                 ],
               ),
             ),
-            if (action != null) ...[
-              const SizedBox(width: 8),
-              JournalShortcutBadge(shortcut: action.key),
-            ],
-            const SizedBox(width: 8),
-            Icon(
-              generatedName ? Icons.refresh : Icons.sync,
-              size: 19,
-              color: JournalPalette.brassDark,
-            ),
+            const SizedBox(width: 12),
+            if (action != null)
+              Icon(
+                generatedName ? Icons.refresh : Icons.sync,
+                size: 21,
+                color: JournalPalette.ink,
+              ),
           ],
         ),
       ),
@@ -440,22 +620,20 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
   ) => OutlinedButton(
     key: ValueKey('creation-choice:${answer.key}'),
     onPressed: _dispatch(answer.key, revision, creation),
-    style: OutlinedButton.styleFrom(
-      backgroundColor: JournalPalette.card,
-      padding: const EdgeInsets.all(12),
-      alignment: Alignment.centerLeft,
-    ),
+    style: _rowStyle(),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-          decoration: BoxDecoration(
-            color: JournalPalette.inset,
-            border: Border.all(color: JournalPalette.rule),
-            borderRadius: BorderRadius.circular(2),
+          color: JournalPalette.ink,
+          child: Text(
+            answer.key.toUpperCase(),
+            style: JournalPalette.body.copyWith(
+              fontWeight: FontWeight.w700,
+              color: JournalPalette.card,
+            ),
           ),
-          child: Text(answer.key.toUpperCase(), style: JournalPalette.small),
         ),
         const SizedBox(width: 11),
         Expanded(
@@ -465,6 +643,7 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
               Text(
                 answer.label,
                 style: JournalPalette.body.copyWith(
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -557,88 +736,112 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
   }
 
   Widget _portraitChooser(CreationContext creation, int revision) =>
-      JournalSurface(
-        child: SingleChildScrollView(
-          primary: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text('Founder portrait', style: JournalPalette.heading),
-              const SizedBox(height: 18),
-              Center(
+      SingleChildScrollView(
+        primary: false,
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Founder portrait', style: JournalPalette.title),
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, bounds) => Center(
                 child: FounderPortraitPreview(
                   key: const ValueKey('creation-portrait-preview'),
                   portraitId: creation.portraitId!,
+                  size: bounds.maxWidth.clamp(120.0, 245.0),
                 ),
               ),
-              const SizedBox(height: 14),
-              if (creation.portraitSelectKey case final key?)
-                OutlinedButton.icon(
-                  key: const ValueKey('creation-select-portrait'),
-                  onPressed: _dispatch(key, revision, creation),
-                  icon: const Icon(Icons.grid_view, size: 18),
-                  label: const Text('Select portrait'),
-                ),
-              if (creation.portraitRerollKey case final key?)
-                OutlinedButton.icon(
-                  key: const ValueKey('creation-reroll-portrait'),
-                  onPressed: _dispatch(key, revision, creation),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: const Text('Reroll portrait'),
-                ),
+            ),
+            const SizedBox(height: 14),
+            if (creation.portraitSelectKey case final key?)
+              OutlinedButton(
+                key: const ValueKey('creation-select-portrait'),
+                onPressed: _dispatch(key, revision, creation),
+                child: _portraitCommand('Select portrait', key),
+              ),
+            if (creation.portraitRerollKey case final key?) ...[
+              const SizedBox(height: 8),
+              OutlinedButton(
+                key: const ValueKey('creation-reroll-portrait'),
+                onPressed: _dispatch(key, revision, creation),
+                child: _portraitCommand('Reroll portrait', key),
+              ),
             ],
-          ),
+          ],
         ),
       );
 
-  Widget _chapterNotes(CreationContext creation) => JournalSurface(
-    lined: true,
-    child: SingleChildScrollView(
-      primary: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('A movement begins', style: JournalPalette.heading),
-          const SizedBox(height: 18),
-          const Center(
-            child: JournalIllustratedIcon(icon: JournalIcon.crew, size: 128),
+  Widget _portraitCommand(String label, String key) {
+    final action = _action(key);
+    return Row(
+      children: [
+        Expanded(child: Text(label)),
+        if (action != null) JournalShortcutBadge(shortcut: action.key),
+      ],
+    );
+  }
+
+  Widget _chapterNotes(CreationContext creation) => SingleChildScrollView(
+    primary: false,
+    padding: const EdgeInsets.all(18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AspectRatio(
+          aspectRatio: 1.65,
+          child: Image.asset(
+            'assets/modern/press_cover.webp',
+            alignment: const Alignment(0, -.64),
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
           ),
-          const SizedBox(height: 20),
-          Text(
-            creation.stage == CreationStage.setup
-                ? 'Set the country’s starting climate, its rival movement and '
-                      'the rhythm of combat on the facing page.'
-                : 'Set your founder’s identity on the facing page. The founder’s '
-                      'dossier appears after you continue.',
-            style: JournalPalette.body,
-          ),
-          const SizedBox(height: 18),
-          const Divider(),
-          for (final stage in CreationStage.values)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  JournalIllustratedIcon(icon: _icon(stage), size: 27),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      _chapter(stage),
-                      style: JournalPalette.small.copyWith(
-                        color: stage == creation.stage
-                            ? JournalPalette.binding
-                            : JournalPalette.muted,
-                        fontWeight: stage == creation.stage
-                            ? FontWeight.w700
-                            : FontWeight.w400,
-                      ),
+        ),
+        const SizedBox(height: 18),
+        const Text('Founding record', style: JournalPalette.title),
+        const Divider(height: 14, thickness: 2, color: JournalPalette.ink),
+        for (final stage in CreationStage.values) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Text(
+                  _folio(stage),
+                  style: JournalPalette.title.copyWith(
+                    fontSize: 18,
+                    color: stage == creation.stage
+                        ? JournalPalette.binding
+                        : JournalPalette.muted,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    _chapter(stage),
+                    style: JournalPalette.body.copyWith(
+                      fontSize: 16,
+                      color: stage == creation.stage
+                          ? JournalPalette.binding
+                          : JournalPalette.ink,
+                      fontWeight: stage == creation.stage
+                          ? FontWeight.w700
+                          : FontWeight.w400,
                     ),
                   ),
-                ],
-              ),
+                ),
+                if (stage == creation.stage)
+                  const Icon(
+                    Icons.arrow_back,
+                    size: 18,
+                    color: JournalPalette.binding,
+                    semanticLabel: 'Current part',
+                  ),
+              ],
             ),
+          ),
+          const Divider(height: 1, color: JournalPalette.rule),
         ],
-      ),
+      ],
     ),
   );
 
@@ -650,9 +853,8 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
       });
     final showAge =
         creation.stage != CreationStage.background || (creation.step ?? 1) > 1;
-    return JournalSurface(
+    return Padding(
       key: const ValueKey('creation-founder-dossier'),
-      lined: true,
       padding: const EdgeInsets.all(12),
       child: Scrollbar(
         controller: _dossierScroll,
@@ -665,12 +867,12 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Founder dossier', style: JournalPalette.heading),
+              const Text('Founder dossier', style: JournalPalette.title),
               const SizedBox(height: 11),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CrewPortrait(person: founder, size: 52, showStatus: false),
+                  CrewPortrait(person: founder, size: 81, showStatus: false),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -679,7 +881,7 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
                         Text(
                           founder.name.isEmpty ? 'Your founder' : founder.name,
                           key: const ValueKey('creation-founder-name'),
-                          style: JournalPalette.heading.copyWith(fontSize: 14),
+                          style: JournalPalette.heading,
                         ),
                         if (showAge)
                           Text(
@@ -694,7 +896,7 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
               ),
               const SizedBox(height: 14),
               const Text('Attributes', style: JournalPalette.heading),
-              const Divider(height: 12),
+              const Divider(height: 12, color: JournalPalette.ink),
               if (showAge) ...[
                 AgeEffects(person: founder),
                 const SizedBox(height: 12),
@@ -715,7 +917,7 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
               ]),
               const SizedBox(height: 14),
               const Text('Skills', style: JournalPalette.heading),
-              const Divider(height: 12),
+              const Divider(height: 12, color: JournalPalette.ink),
               _statTable([
                 for (final skill in skills)
                   SkillTooltip(
@@ -791,7 +993,8 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
     List<CreationChoice> continues,
     int revision,
   ) => creation.portraitChoices.isNotEmpty
-      ? JournalSurface(
+      ? Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Wrap(
             spacing: 12,
             runSpacing: 6,
@@ -804,7 +1007,7 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
             ],
           ),
         )
-      : JournalSurface(
+      : Padding(
           key: const ValueKey('creation-footer'),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
@@ -823,7 +1026,10 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
                 FilledButton.icon(
                   key: const ValueKey('creation-continue'),
                   onPressed: _dispatch(continues.first.key, revision, creation),
-                  icon: const Icon(Icons.arrow_forward, size: 18),
+                  icon: const JournalShortcutBadge(
+                    shortcut: 'Enter',
+                    primary: true,
+                  ),
                   label: Text(continues.first.label),
                 )
               else if (creation.choices.isEmpty)
@@ -835,7 +1041,10 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
                     creation,
                     acknowledge: true,
                   ),
-                  icon: const Icon(Icons.arrow_forward, size: 18),
+                  icon: const JournalShortcutBadge(
+                    shortcut: 'Enter',
+                    primary: true,
+                  ),
                   label: const Text('Continue'),
                 ),
             ],
@@ -843,31 +1052,26 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
         );
 
   String _footerNote(CreationContext creation) => switch (creation.stage) {
-    CreationStage.setup => 'Click a setting to cycle its choices.',
+    CreationStage.setup => 'Select a setting to cycle through its options.',
     CreationStage.identity =>
-      'Generated names here · Public name on the final page.',
+      'You can choose a public name after the briefing.',
     CreationStage.background =>
       creation.choices.isEmpty
-          ? 'Acknowledge this chapter to continue.'
-          : 'Each answer becomes part of your history.',
-    CreationStage.briefing => 'Your movement’s story begins here.',
+          ? 'Continue to accept this part of your history.'
+          : 'Hover over a bonus for details. Choosing an answer makes it final.',
+    CreationStage.briefing => 'Your public name comes next.',
     CreationStage.name => '',
   };
 
-  JournalIcon _icon(CreationStage stage) => switch (stage) {
-    CreationStage.setup => JournalIcon.options,
-    CreationStage.identity => JournalIcon.crew,
-    CreationStage.background => JournalIcon.personnel,
-    CreationStage.briefing => JournalIcon.newspaper,
-    CreationStage.name => JournalIcon.reports,
-  };
+  String _folio(CreationStage stage) =>
+      (stage.index + 1).toString().padLeft(2, '0');
 
   String _chapter(CreationStage stage) => switch (stage) {
     CreationStage.setup => 'Campaign',
     CreationStage.identity => 'Identity',
     CreationStage.background => 'Background',
-    CreationStage.briefing => 'The beginning',
-    CreationStage.name => 'Your public name',
+    CreationStage.briefing => 'Briefing',
+    CreationStage.name => 'Public name',
   };
 
   String _capitalized(String text) =>

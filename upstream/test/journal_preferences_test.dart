@@ -142,7 +142,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Avery');
     await tester.sendKeyEvent(LogicalKeyboardKey.f1);
     await tester.pumpAndSettle();
-    expect(find.text('A small movement. A long game.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('field-guide-title')), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(

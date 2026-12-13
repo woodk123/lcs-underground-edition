@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## Underground Edition 0.8.0 — 2026-12-13
+
+* A new underground newspaper cover opens the game. Founder creation, crew dossiers, articles and reports now share the same print style.
+* Find people, orders and active commands on a redesigned campaign desk with clearer chapter navigation and keyboard labels.
+* Check who is laying low in Daily plan, open their orders, and see cash, training and crew changes in a day report when you return to headquarters. Reopen the latest report from Reports during the same session.
+
 ## Underground Edition 0.7.1 — 2026-12-13
 
 * Show a distinct blue sleeper-profession panel in personnel dossiers, explaining automatic benefits, monthly influence, document access, embezzlement and job/city requirements before recruitment.

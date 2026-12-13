@@ -182,85 +182,101 @@ class OrganisationFooterView extends StatelessWidget {
           ),
         ),
     ];
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
-        final theme = Theme.of(context);
-        final saveTextStyle =
-            OutlinedButtonTheme.of(context).style?.textStyle?.resolve({}) ??
-            theme.textTheme.labelLarge!;
-        final advanceTextStyle =
-            FilledButtonTheme.of(context).style?.textStyle?.resolve({}) ??
-            theme.textTheme.labelLarge!;
-        final saveWidth =
-            18 +
-            17 +
-            8 +
-            _shortcutBadgeWidth(context, saveShortcut) +
-            8 +
-            _textWidth(context, 'Save & exit', saveTextStyle);
-        final advanceWidth = primary.detailOwnsContinue
-            ? 0.0
-            : (20 +
-                      18 +
-                      8 +
-                      (primary.shortcut == null
-                          ? 0
-                          : _shortcutBadgeWidth(context, primary.shortcut!) +
-                                8) +
-                      _textWidth(context, primary.label, advanceTextStyle))
-                  .clamp(44.0, narrow ? 230.0 : 340.0);
-        // Four utility buttons plus a readable two-line date/funds label.
-        // Measure the command labels so wider fonts wrap before they overflow.
-        final minimumUtilitiesWidth =
-            3 * kMinInteractiveDimension +
-            60 +
-            _textWidth(context, 'HQ commands', JournalPalette.small) +
-            _textWidth(context, dateFunds, JournalPalette.small) / 2;
-        final requiredWidth =
-            minimumUtilitiesWidth +
-            saveWidth +
-            advanceWidth +
-            (cancelDepartureLabel != null ? kMinInteractiveDimension : 0) +
-            commands.length * 9;
-        final stacked =
-            bounds.maxWidth < 760 || bounds.maxWidth < requiredWidth;
-        if (stacked) {
-          final utilitiesHeight = bounds.maxWidth < 550
-              ? (scale * 12 * 2.8).clamp(42.0, 70.0)
-              : 42.0;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: utilitiesHeight,
-                child: Row(children: utilities),
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 6,
-                children: commands,
-              ),
-            ],
-          );
-        }
-        return SizedBox(
-          height: narrow ? 41 : 45,
-          child: Row(
-            children: [
-              ...utilities,
-              for (final command in commands) ...[
-                const SizedBox(width: 9),
-                command,
+    // The dark footer uses light glyphs, including on keyboard focus.
+    // Reserve the shared light focus fill for paper surfaces.
+    final focus = WidgetStateProperty.resolveWith<Color?>(
+      (states) =>
+          states.contains(WidgetState.focused) ? JournalPalette.binding : null,
+    );
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        iconButtonTheme: IconButtonThemeData(
+          style: theme.iconButtonTheme.style?.copyWith(backgroundColor: focus),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: theme.textButtonTheme.style?.copyWith(backgroundColor: focus),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+          final saveTextStyle =
+              OutlinedButtonTheme.of(context).style?.textStyle?.resolve({}) ??
+              theme.textTheme.labelLarge!;
+          final advanceTextStyle =
+              FilledButtonTheme.of(context).style?.textStyle?.resolve({}) ??
+              theme.textTheme.labelLarge!;
+          final saveWidth =
+              18 +
+              17 +
+              8 +
+              _shortcutBadgeWidth(context, saveShortcut) +
+              8 +
+              _textWidth(context, 'Save & exit', saveTextStyle);
+          final advanceWidth = primary.detailOwnsContinue
+              ? 0.0
+              : (20 +
+                        18 +
+                        8 +
+                        (primary.shortcut == null
+                            ? 0
+                            : _shortcutBadgeWidth(context, primary.shortcut!) +
+                                  8) +
+                        _textWidth(context, primary.label, advanceTextStyle))
+                    .clamp(44.0, narrow ? 230.0 : 340.0);
+          // Four utility buttons plus a readable two-line date/funds label.
+          // Measure the command labels so wider fonts wrap before they overflow.
+          final minimumUtilitiesWidth =
+              3 * kMinInteractiveDimension +
+              60 +
+              _textWidth(context, 'HQ commands', JournalPalette.small) +
+              _textWidth(context, dateFunds, JournalPalette.small) / 2;
+          final requiredWidth =
+              minimumUtilitiesWidth +
+              saveWidth +
+              advanceWidth +
+              (cancelDepartureLabel != null ? kMinInteractiveDimension : 0) +
+              commands.length * 9;
+          final stacked =
+              bounds.maxWidth < 760 || bounds.maxWidth < requiredWidth;
+          if (stacked) {
+            final utilitiesHeight = bounds.maxWidth < 550
+                ? (scale * 12 * 2.8).clamp(42.0, 70.0)
+                : 42.0;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: utilitiesHeight,
+                  child: Row(children: utilities),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: commands,
+                ),
               ],
-            ],
-          ),
-        );
-      },
+            );
+          }
+          return SizedBox(
+            height: narrow ? 41 : 45,
+            child: Row(
+              children: [
+                ...utilities,
+                for (final command in commands) ...[
+                  const SizedBox(width: 9),
+                  command,
+                ],
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 

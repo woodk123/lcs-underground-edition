@@ -60,12 +60,20 @@ async function revealTopTab(name) {
   const viewport = page.viewportSize();
   const guide = page.getByRole('button', { name: /^Field guide(?:$|\s)/ }).first();
   const guideBounds = await guide.count() ? await guide.boundingBox() : null;
-  const stripRight = guideBounds?.x ?? viewport.width - 120;
+  const next = page.getByRole('button', { name: 'Next sections', exact: true });
+  const previous = page.getByRole('button', { name: 'Previous sections', exact: true });
+  const nextBounds = await next.count() ? await next.boundingBox() : null;
+  const previousBounds = await previous.count() ? await previous.boundingBox() : null;
+  const stripRight = nextBounds?.x ?? guideBounds?.x ?? viewport.width - 120;
+  const stripLeft = previousBounds ? previousBounds.x + previousBounds.width : 0;
   const target = page.getByRole('button', { name }).first();
   async function visible() {
     if (!await target.count()) return false;
     const bounds = await target.boundingBox();
-    return bounds && bounds.y >= 0 && bounds.y < 100 && bounds.x >= 0 && bounds.x + bounds.width <= stripRight + 1;
+    // Flutter can retain a zero-width semantics node immediately beyond
+    // the clipped edge. It is not a usable pointer target.
+    return bounds && bounds.width > 1 && bounds.height > 1 && bounds.y >= 0 && bounds.y < 100
+      && bounds.x >= stripLeft - 1 && bounds.x + bounds.width <= stripRight + 1;
   }
   if (await visible()) return;
   // Traverse real controls so Flutter brings focused tabs into view. Horizontal
@@ -92,6 +100,9 @@ async function screen(id) {
     if (await reading.count()) {
       await reading.click();
       await page.getByRole('menuitem', { name: '150%', exact: true }).click();
+      // The popup closes over other footer buttons. Park the pointer before
+      // a hover tooltip can cover the next reader's navigation controls.
+      await page.mouse.move(2, 2);
     }
   }
   await page.waitForTimeout(250);

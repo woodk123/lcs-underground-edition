@@ -145,12 +145,25 @@ class JournalLedgerOverviewState extends State<JournalLedgerOverview> {
                       'journal-ledger-scroll:${snapshot == null ? 'current' : 'history'}:$page',
                     ),
                     children: [
-                      const Text(
-                        'Financial ledger',
-                        style: JournalPalette.title,
+                      Wrap(
+                        spacing: 12,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              'Financial ledger',
+                              style: JournalPalette.title.copyWith(
+                                fontSize: narrow ? 27 : 34,
+                              ),
+                            ),
+                          ),
+                          const DecisionGuideButton(
+                            topic: DecisionTopic.ledger,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 5),
-                      const DecisionGuideButton(topic: DecisionTopic.ledger),
                       Text(
                         snapshot != null
                             ? '${_period(snapshot.period)} · completed month'
@@ -252,9 +265,16 @@ class JournalLedgerOverviewState extends State<JournalLedgerOverview> {
                                       preferences.compact ? 6 : 10,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: JournalPalette.inset,
-                                      border: Border.all(
-                                        color: JournalPalette.rule,
+                                      color: metric.$3 == 'cash'
+                                          ? JournalPalette.card
+                                          : null,
+                                      border: Border(
+                                        top: BorderSide(
+                                          width: 3,
+                                          color: metric.$3 == 'cash'
+                                              ? JournalPalette.binding
+                                              : JournalPalette.ink,
+                                        ),
                                       ),
                                     ),
                                     child: Column(
@@ -273,7 +293,8 @@ class JournalLedgerOverviewState extends State<JournalLedgerOverview> {
                                           ),
                                           style: JournalPalette.heading
                                               .copyWith(
-                                                fontSize: narrow ? 22 : 26,
+                                                fontFamily: 'SourceCodePro',
+                                                fontSize: narrow ? 20 : 24,
                                                 color: metric.$2 < 0
                                                     ? JournalPalette.danger
                                                     : JournalPalette.ink,
@@ -544,9 +565,10 @@ class JournalLedgerOverviewState extends State<JournalLedgerOverview> {
     ),
   );
 
-  String _label(ConsoleAction action) => stripConsoleColors(
-    action.label,
-  ).replaceFirst(RegExp(r'^\S+\s+-\s+'), '').trim();
+  String _label(ConsoleAction action) =>
+      stripConsoleColors(action.label)
+          .replaceFirst(RegExp(r'^\S+\s+-\s+'), '')
+          .trim();
 
   String _pageHint(LedgerReportFrame frame, ConsoleAction action) {
     final label = _label(action);

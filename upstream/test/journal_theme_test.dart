@@ -34,6 +34,12 @@ void main() {
   test(
     'journal fonts and license ship with the offline asset bundle',
     () async {
+      final display = await rootBundle.load('fonts/anton/Anton-Regular.ttf');
+      expect(display.lengthInBytes, greaterThan(100000));
+      expect(
+        await rootBundle.loadString('fonts/anton/OFL.txt'),
+        contains('SIL OPEN FONT LICENSE'),
+      );
       final regular = await rootBundle.load(
         'fonts/journal/LibreBaskerville-Variable.ttf',
       );
@@ -48,50 +54,51 @@ void main() {
     },
   );
 
-  testWidgets('decorative rings never block an overlapping live control', (
-    tester,
-  ) async {
-    var presses = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildJournalTheme(),
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 220,
-              height: 180,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  JournalSurface(
-                    lined: true,
-                    child: Center(
-                      child: TextButton(
-                        onPressed: () => presses++,
-                        child: const Text('Select crew'),
+  testWidgets(
+    'decorative column rules never block an overlapping live control',
+    (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildJournalTheme(),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 220,
+                height: 180,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    JournalSurface(
+                      lined: true,
+                      child: Center(
+                        child: TextButton(
+                          onPressed: () => presses++,
+                          child: const Text('Select crew'),
+                        ),
                       ),
                     ),
-                  ),
-                  const Center(
-                    child: SizedBox(height: 160, child: JournalBinding()),
-                  ),
-                ],
+                    const Center(
+                      child: SizedBox(height: 160, child: JournalBinding()),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Select crew'));
-    expect(presses, 1);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Center(child: SizedBox(height: 4, child: JournalBinding())),
-      ),
-    );
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Select crew'));
+      expect(presses, 1);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Center(child: SizedBox(height: 4, child: JournalBinding())),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -271,7 +271,7 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.f1);
     await tester.pumpAndSettle();
-    expect(find.text('A small movement. A long game.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('field-guide-title')), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyN, character: 'n');
     await tester.pump();
     expect(received, isNull);

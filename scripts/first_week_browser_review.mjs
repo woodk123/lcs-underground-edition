@@ -175,7 +175,38 @@ async function advanceOneDay(previous, baseline) {
     }
   }
   assert.ok(arrived, `Must return to headquarters on ${target}. Last frame: ${lastFrame}`);
+  // The report is session-local. Inspect it before exporting through the
+  // title screen, which deliberately starts a new observation baseline.
+  let closingCash;
+  if (report.days.length === 0) {
+    await click(/Day report.*Cash/);
+    const summary = page.getByRole('alertdialog');
+    await summary.waitFor({ state: 'visible' });
+    const text = await uiText();
+    const cash = text.match(/\$(-?\d+) before\s*→\s*\$(-?\d+) after/);
+    assert.ok(cash, 'The day report must compare the previous and current balances.');
+    assert.equal(Number(cash[1]), previous.ledger._funds);
+    closingCash = Number(cash[2]);
+    if (!campaignPath) assert.match(text, /Casey Rivers · Joined the roster/);
+    await capture('day-one-report');
+    await summary.getByRole('button', { name: 'Daily plan', exact: true }).click();
+    await wait(/Close daily plan/);
+    await capture('day-two-plan');
+    await click(/^Close daily plan/);
+    await click(/^Dismiss until tomorrow/);
+    await click(/^Reports(?:$|\s)/);
+    await click(/Day report.*Cash/);
+    await summary.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await summary.waitFor({ state: 'hidden' });
+    await click(/^Organisation(?:$|\s)/);
+    assert.equal(await page.getByRole('button', { name: /Day report.*Cash/ }).count(), 0);
+  }
   const { state } = await exportGame(`day-${report.days.length + 1}`);
+  if (closingCash !== undefined) {
+    assert.equal(closingCash, state.ledger._funds);
+    report.checks.push('day-report-balances-plan-dismiss-and-reopen');
+  }
   assert.equal(state.date.slice(0, 10), target);
   verifyAccounting(state, baseline);
   assert.ok(state.lcs.pool.every(person => person.alive), 'Peaceful onboarding must retain all crew.');
@@ -200,8 +231,15 @@ async function assignDonation(person) {
   await wait(/Prepare Solicit Donations/);
 }
 async function assignSciencePractice(person) {
-  await selectCrew(person);
-  await click(/^Orders(?:$|\s)/);
+  if (campaignPath) {
+    await click(/^Daily plan$/);
+    await click(new RegExp(`^(?:Assign|Change) order for ${escape(person.name)}$`));
+    await wait(/Choose a task/);
+    report.checks.push('fresh-founder-daily-plan-to-orders');
+  } else {
+    await selectCrew(person);
+    await click(/^Orders(?:$|\s)/);
+  }
   await click(/^Personnel(?:$|\s)/);
   await click('Education and Learning');
   await click(/^Prepare Practice a Skill/);
