@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## Underground Edition 0.7.1 — 2026-12-13
+
+* Show a distinct blue sleeper-profession panel in personnel dossiers, explaining automatic benefits, monthly influence, document access, embezzlement and job/city requirements before recruitment.
+
 ## Underground Edition 0.7.0 — 2026-10-24
 
 * Intact face coverings prevent identification for site crimes. Landed melee hits can expose your face (25%; ranged hits 10%), and capture identifies you. Exposure links earlier crimes from that operation; changing outfits cannot undo it. Torn coverings need repair, while alarms and site consequences still apply.

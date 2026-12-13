@@ -22,6 +22,7 @@ import 'package:lcs_new_age/modern/legal_status.dart';
 import 'package:lcs_new_age/modern/mechanics_help.dart';
 import 'package:lcs_new_age/modern/operation_history_panel.dart';
 import 'package:lcs_new_age/modern/skill_help.dart';
+import 'package:lcs_new_age/modern/sleeper_profession_panel.dart';
 
 const _ink = JournalPalette.ink;
 const _muted = JournalPalette.muted;
@@ -183,6 +184,8 @@ class CrewInspector extends StatelessWidget {
                         JuiceProgress(person: person),
                         const SizedBox(height: 9),
                         CrewCommandPanel(person: person),
+                        const SizedBox(height: 12),
+                        SleeperProfessionPanel(person: person),
                         const SizedBox(height: 12),
                         _inlineFact('Age', '${person.age}'),
                         const SizedBox(height: 6),
@@ -842,6 +845,8 @@ class _CrewDossierState extends State<CrewDossier> {
         const SizedBox(height: 12),
         if (_compact) ...[_compactDecisionFacts(), const SizedBox(height: 8)],
         CrewCommandPanel(person: person),
+        const SizedBox(height: 12),
+        SleeperProfessionPanel(person: person),
         SizedBox(height: _compact ? 10 : 18),
         _relationships(),
         const SizedBox(height: 22),

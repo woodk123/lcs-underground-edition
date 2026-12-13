@@ -9,6 +9,7 @@ import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/body.dart';
 import 'package:lcs_new_age/creature/creature.dart';
+import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/gender.dart';
 import 'package:lcs_new_age/creature/portrait.dart';
 import 'package:lcs_new_age/creature/skills.dart';
@@ -24,6 +25,7 @@ import 'package:lcs_new_age/modern/direct_content.dart';
 import 'package:lcs_new_age/modern/journal_theme.dart';
 import 'package:lcs_new_age/modern/modern_app.dart';
 import 'package:lcs_new_age/modern/skill_help.dart';
+import 'package:lcs_new_age/modern/sleeper_profession_panel.dart';
 import 'package:lcs_new_age/politics/alignment.dart' as politics;
 import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
@@ -175,6 +177,113 @@ void main() {
       },
     );
   }
+
+  for (final reading in [
+    (const Size(1280, 800), 1.0),
+    (const Size(1024, 720), 1.5),
+  ]) {
+    testWidgets('judge sleeper guidance survives inspect/revisit at $reading', (
+      tester,
+    ) async {
+      final person = game.pool.first..typeId = CreatureTypeIds.liberalJudge;
+      final before = jsonEncode(game.gameState);
+      var completed = false;
+      final pending = engine.getKey().then((_) => completed = true);
+      reseedRNG(seed: 7624);
+      final rolls = List.generate(8, (_) => lcsRandom(100000));
+      reseedRNG(seed: 7624);
+      await mountInspector(
+        tester,
+        person,
+        size: reading.$1,
+        textScale: reading.$2,
+      );
+      expect(find.text('Sleeper profession benefits'), findsOneWidget);
+      expect(
+        find.textContaining('same city; higher infiltration'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('not automatic acquittal'), findsOneWidget);
+      expect(
+        find.textContaining('has a profession or workplace document source'),
+        findsOneWidget,
+      );
+      final panel = tester.widget<Container>(
+        find.byKey(const ValueKey('sleeper-profession-benefits')),
+      );
+      expect(
+        (panel.decoration! as BoxDecoration).color,
+        SleeperProfessionPanel.background,
+      );
+      await tester.ensureVisible(find.text('Relationships & dates'));
+      await chooseTab(tester, 1);
+      await chooseTab(tester, 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open dossier'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sleeper profession benefits'));
+      expect(tester.takeException(), isNull);
+      expect(jsonEncode(game.gameState), before);
+      expect(List.generate(8, (_) => lcsRandom(100000)), rolls);
+      expect(completed, isFalse);
+      engine.console.sendInput('Enter');
+      await pending;
+    });
+  }
+
+  testWidgets(
+    'ordinary recruits do not claim special benefits or document access',
+    (tester) async {
+      final person = game.pool.first
+        ..typeId = CreatureTypeIds.bum
+        ..workLocationId = null;
+      await mountInspector(tester, person);
+      expect(
+        find.textContaining('No special automatic profession benefit'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('No political influence'), findsOneWidget);
+      expect(
+        find.textContaining('no document source for this profession'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Courtroom protection'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test('profession guidance distinguishes legal help, discounts, warnings and influence', () {
+    final person = game.pool.first;
+    for (final entry in {
+      CreatureTypeIds.lawyer: 'Free defence',
+      CreatureTypeIds.carSalesman: 'Vehicle discount',
+      CreatureTypeIds.corporateCEO: 'Raid warning',
+      CreatureTypeIds.insuranceCEO: 'medical-industry',
+      CreatureTypeIds.agent: 'CIA',
+      CreatureTypeIds.policeChief: 'Slower police pursuit',
+      CreatureTypeIds.bankManager: 'bank-robbery charge',
+    }.entries) {
+      person.typeId = entry.key;
+      expect(sleeperProfessionPerks(person).join(' '), contains(entry.value));
+    }
+    expect(
+      sleeperInfluenceScope(CreatureTypeIds.newsAnchor),
+      contains('cable news'),
+    );
+    expect(
+      sleeperInfluenceScope(CreatureTypeIds.labTech),
+      contains('animal research'),
+    );
+    expect(
+      sleeperInfluenceScope(CreatureTypeIds.doctor),
+      contains('healthcare'),
+    );
+    expect(
+      sleeperInfluenceScope(CreatureTypeIds.bum),
+      contains('No political influence'),
+    );
+  });
 
   testWidgets('dossier explains empty relationships and dates', (tester) async {
     final person = game.pool.first;

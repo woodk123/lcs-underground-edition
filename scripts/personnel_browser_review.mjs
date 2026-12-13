@@ -26,7 +26,8 @@ const hospital = fixture.sites.find(site => site.type === 'universityHospital');
 assert.ok(hospital);
 const chaz = fixture.lcs.pool[0];
 Object.assign(chaz, { name: 'Chaz Reasoner', properName: 'Chaz Reasoner',
-  locationId: `Site${hospital.id}`, squadId: null, medicalBills: 1360, _blood: .2 });
+  locationId: `Site${hospital.id}`, squadId: null, medicalBills: 1360, _blood: .2,
+  typeId: 'CREATURE_JUDGE_LIBERAL' });
 for (const squad of fixture.lcs.squads) squad.members = squad.members.filter(id => id !== chaz.id);
 const custody = fixture.sites.find(site => site.type === 'policeStation');
 for (const [name, patch] of [
@@ -119,6 +120,36 @@ async function row(name, screenshot) {
   await target.click(); await page.mouse.move(2, 2); await waitForUiSettled(page);
   await wait(/Back to directory/);
 }
+async function inspectSleeperBenefits(name) {
+  await top();
+  const missing = new Set(['Sleeper profession benefits', 'Courtroom protection:', 'Influence:', 'Uncover secrets:', 'Embezzle:']);
+  for (let attempt = 0; attempt < 70 && missing.size; attempt++) {
+    const footer = await page.getByRole('button', { name: /Change name/ }).first().boundingBox();
+    const bottom = Math.min(page.viewportSize().height - 65, footer ? footer.y - 8 : Infinity);
+    const visible = await page.locator('flt-semantics-host').evaluate((host, { labels, bottom }) =>
+      labels.filter(label => [...host.querySelectorAll('*')].some(node => {
+        const text = node.getAttribute('aria-label') || node.textContent || '';
+        const box = node.getBoundingClientRect();
+        return text.startsWith(label) && text.length < 1000 && box.width > 0 &&
+          box.top > 80 && box.top < 190 && box.bottom < bottom;
+      })), { labels: [...missing], bottom });
+    for (const label of visible) missing.delete(label);
+    if (visible.includes('Courtroom protection:')) await capture(`${name}-courtroom`);
+    if (visible.includes('Uncover secrets:')) await capture(`${name}-orders`);
+    if (!missing.size) break;
+    await page.mouse.move(page.viewportSize().width * .76, page.viewportSize().height * .55);
+    await page.mouse.wheel(0, 80);
+    await waitForUiSettled(page);
+  }
+  assert.deepEqual([...missing], [], 'Sleeper heading and complete benefit paragraphs must be visibly reachable.');
+  const text = await uiText();
+  assert.match(text, /Courtroom protection:.*same city/);
+  assert.match(text, /not automatic acquittal/);
+  assert.match(text, /has a profession or workplace document source/);
+  await capture(name);
+  report.checks.push(`${name}: judge benefit paragraphs are fully visible while scrolling, including city, infiltration and acquittal limits`);
+  await top();
+}
 async function inspectRelationships(name) {
   const missing = new Set(['Relationship capacity', 'Sam Sleeper · Sleeper agent', 'Scheduled dates', 'Alex Date Contact']);
   for (let attempt = 0; attempt < 16 && missing.size; attempt++) {
@@ -173,6 +204,7 @@ try {
   assert.match(await uiText(), /1 of \d+ people.*All personnel/);
   await click(/^Hospital \(/); await row('Chaz Reasoner');
   await wait(/Back to directory/); await capture('02-chaz-native-profile');
+  await inspectSleeperBenefits('02a-desktop-sleeper-benefits');
   await inspectRelationships('02b-desktop-relationships');
   await click(/^Back to directory$/); await wait(/people.*Hospital/);
   await page.getByRole('textbox', { name: /Find anyone/ }).click();
@@ -192,6 +224,7 @@ try {
   await click(/^Reading size$/); await page.getByRole('menuitem', { name: '150%', exact: true }).click(); await wait(/Personnel directory/);
   await capture('04-1024x720-at150-directory');
   await row('Chaz Reasoner', '05-1024x720-at150-patient'); await wait(/Back to directory/);
+  await inspectSleeperBenefits('05a-1024x720-at150-sleeper-benefits');
   await inspectRelationships('05b-1024x720-at150-relationships');
   await click(/^Back to directory$/); await wait(/people.*Hospital/);
   report.checks.push('1024x720 at 150 percent retains readable controls and patient profile navigation');
