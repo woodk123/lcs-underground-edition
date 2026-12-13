@@ -1,24 +1,68 @@
-# LCS: New Age — The Underground Edition
+# Liberal Crime Squad · The Underground Edition
 
-Run a political movement in [Liberal Crime Squad: New Age](https://github.com/ashley-s-fox/lcs-new-age). Recruit a crew, assign daily work, and see how the press covers the fallout. This fork gives the game the look of an [underground newspaper](docs/DESIGN.md).
+**[Play in your browser](https://woodk123.github.io/lcs-underground-edition/)** · [Download 0.8.0](#downloads) · [Changelog](upstream/assets/changelog.md)
+
+Imagine running a political movement out of a homeless camp in Seattle with seven dollars to your name. Who spends the day raising money? Who writes the paper? And when half the squad ends up in hospital, who pays the bills?
+
+The Underground Edition is a free, open-source political satire based on [Liberal Crime Squad: New Age](https://github.com/ashley-s-fox/lcs-new-age). Version **0.8.0** gives the game the look of an underground newspaper, from the cover to the morning reports. Classic keyboard controls are still available.
+
+![The Underground Edition title screen with a red and black print of a woman addressing a crowd](docs/screenshots/cover.png)
 
 ## Your first day
 
-Open **Daily plan** at headquarters. People laying low appear first. Choose **Assign order**, pick a task and confirm it. You can also leave someone resting. Review a planned visit before advancing, since a squad order takes priority over individual work.
+1. Open **Daily plan** at headquarters. People laying low appear first. Choose **Assign order** or **Change order** to browse jobs. You can leave someone resting.
+2. Pick a task and review the costs and risks. **Confirm order** commits it. A queued squad visit takes priority over individual work.
+3. Choose **Wait a day** or **Carry out your plans**. When you get back, open **Day report** to see cash changes, training progress and crew news. Reopen the latest report from **Reports** until you leave the campaign.
 
-**Wait a day** or **Carry out your plans** moves time forward. When you return, open **Day report** to see where the money went, who joined and what skills improved. **Reports** keeps the latest report until you leave the campaign. **F1** opens the field guide.
+Press **F1** for the field guide. The game needs at least **1024 × 720** of usable space. Use the reading size control to enlarge the text.
 
-## Earlier screenshots
+## Inside the campaign
 
-*A police-station firefight: follow the squad's attacks and the consequences in the field journal.*
+**Five people, seven dollars and one car short.** The crew can reach downtown Seattle on foot, but Eastern Washington will have to wait.
 
-![A live combat report during a police-station operation in The Underground Edition](docs/screenshots/police-station-combat.png)
+![Headquarters showing five crew members, their skills and orders, and the Seattle district map](docs/screenshots/headquarters.png)
 
-*The aftermath: inspect wounds, blood loss and a collapsed lung in the personnel dossier.*
+| Pick a face for the founder | Give the crew a voice |
+| --- | --- |
+| [![Founder portrait gallery with a larger preview of the selected face](docs/screenshots/founder.png)](docs/screenshots/founder.png) | [![Activism orders including community service, graffiti and writing for the Liberal Guardian](docs/screenshots/activism.png)](docs/screenshots/activism.png) |
+| Your founder keeps that face across saves. | Write for the Liberal Guardian today. Streaming will have to wait until you have a studio. |
 
-![An injury dossier with a painted portrait, anatomical chart, low blood warning and collapsed-lung details](docs/screenshots/injury-dossier.png)
+**The alarm goes off.** A fight at the police station has left four officers on the squad’s square. Stay or flee?
 
-These captures show the earlier journal design in disposable campaigns. The injury example uses prepared wounds.
+![Police station fight with a bloodstained floor, squad portraits, four opponents and the Fight and Flee choices](docs/screenshots/police-station-combat.png)
+
+**A cruiser is 25 feet behind you.** Pull over, keep driving or take your chances on foot.
+
+![A car pursuit in the Industrial District with a police cruiser closing in](docs/screenshots/pursuit.png)
+
+**Chaz has lost 80% of his blood.** His medical record shows a collapsed right lung, the effect on his abilities and what treatment can do.
+
+![Chaz Reasoner’s medical record with the right lung highlighted, a critical injury warning and blood loss](docs/screenshots/injury-dossier.png)
+
+| Keep someone on the inside | Count the votes |
+| --- | --- |
+| [![Undercover network with an illustration of a red phone overlooking the city](docs/screenshots/network.png)](docs/screenshots/network.png) | [![The Liberal Agenda tracking laws, executive offices, Congress, the Supreme Court and the rival squad](docs/screenshots/agenda.png)](docs/screenshots/agenda.png) |
+| A recruit who stays at work can take a monthly sleeper assignment. | Winning takes more than public support. Check the Agenda to see which institutions still stand in your way. |
+
+*These are separate moments from the running 0.8.0 game. The fight and pursuit played out in-game. The medical example uses prepared wounds. [How the screenshots were captured](docs/screenshots/README.md).*
+
+## Downloads
+
+[The Underground Edition 0.8.0](https://github.com/woodk123/lcs-underground-edition/releases/tag/underground-v0.8.0) includes Windows, Linux and browser players, matching source and SHA-256 checksums. Extract the entire ZIP before playing.
+
+- **[Windows player ZIP](https://github.com/woodk123/lcs-underground-edition/releases/download/underground-v0.8.0/LCS-Underground-Edition-underground-v0.8.0-Windows-x64-Player.zip)** — Windows 10/11 (64-bit). Double-click **lcs_new_age.exe**; no Python or Flutter needed.
+- **[Linux x64 player ZIP](https://github.com/woodk123/lcs-underground-edition/releases/download/underground-v0.8.0/LCS-Underground-Edition-underground-v0.8.0-Linux-x64-Player.zip)** — Ubuntu 22.04 or compatible, with GTK 3. Run **./lcs_new_age**; keep `lib/` and `data/` alongside it.
+- **[Browser player ZIP](https://github.com/woodk123/lcs-underground-edition/releases/download/underground-v0.8.0/LCS-Underground-Edition-underground-v0.8.0-Web-Player.zip)** — double-click **Play.cmd**. Requires Python 3.9 or later; opens **http://127.0.0.1:8765/**.
+
+The **[matching source ZIP](https://github.com/woodk123/lcs-underground-edition/releases/download/underground-v0.8.0/LCS-Underground-Edition-underground-v0.8.0-Source.zip)** is a separate download for building or modifying the game. See [build instructions](docs/BUILDING.md). If you redistribute a player ZIP, keep its matching source available alongside it under GPL v2.
+
+## Keeping your campaign
+
+Save compatibility remains **1.5.6**. Keep using the same browser profile and address for browser saves. The hosted game, local browser player and native apps have separate storage. Export a save before switching devices or clearing browser data, then import it where you want to play.
+
+The [hosted game](https://woodk123.github.io/lcs-underground-edition/) can move ahead of the numbered release. Check [its source and credits](https://woodk123.github.io/lcs-underground-edition/source.html) for the exact build.
+
+**[Nightly builds](https://github.com/woodk123/lcs-underground-edition/releases?q=nightly-)** provide automatically checked Windows, Linux x64 and browser players when code or build inputs change. These are development prereleases; export important saves before trying them. The numbered release above remains available separately. See [nightly build details](docs/BUILDING.md#nightly-builds-on-github) and [workflow status](https://github.com/woodk123/lcs-underground-edition/actions/workflows/nightly.yml).
 
 ## Why this exists
 
@@ -26,36 +70,7 @@ I'm Kevin Wood. I contributed a few small features and bug fixes to LCS years ag
 
 The game always reminded me a little of Gangsters: Organized Crime, so I started this vibe-coded fork to explore that style of interface. It's still very much a work in progress, and feedback is welcome.
 
-## What's changed
-
-- A campaign desk that keeps your place as you switch between people, orders and reports.
-- Painted portraits, crew dossiers, city maps and job cards explaining assignments.
-- Choose your founder’s portrait; characters keep their faces across saves, with supported injuries and equipment reflected visually.
-- Bug fixes along the way, including crafting consuming cloth when you couldn't afford the job, and fixes to save importing and recovery.
-
 The interface and artwork are being developed with AI assistance; the cover illustration, paintings and portraits are AI-generated. The project builds on Ashley S. Fox's New Age and the work of the wider LCS community.
-
-## Playing
-
-The minimum supported game area is **1024×720**. The Windows player opens at **1280×720** by default; in a browser, allow at least 1024×720 of usable page space. Larger reading sizes are supported, with scrolling where needed. Smaller windows may work, but are outside the supported layout target.
-
-**[Play in your browser](https://woodk123.github.io/lcs-underground-edition/)** — no installation or account required. The hosted game updates after successful numbered releases and checked nightly publication. Its title and source page identify the exact build online. Saves belong to your browser profile on this site; export important campaigns before clearing browser data or switching devices. Downloaded browser players use separate save storage; use export/import to transfer a campaign.
-
-[Hosted build source and credits](https://woodk123.github.io/lcs-underground-edition/source.html) includes the exact matching source download for the version currently online.
-
-The **[0.1.0 release](https://github.com/woodk123/lcs-underground-edition/releases/tag/underground-v0.1.0)** includes field operations, injury dossiers, dedicated campaign-management pages and Linux support. Download a player ZIP and extract the whole folder:
-
-- **[Windows player ZIP](https://github.com/woodk123/lcs-underground-edition/releases/download/underground-v0.1.0/LCS-Underground-Edition-underground-v0.1.0-Windows-x64-Player.zip)** — Windows 10/11 (64-bit). Double-click **lcs_new_age.exe**; no Python or Flutter needed.
-- **[Linux x64 player ZIP](https://github.com/woodk123/lcs-underground-edition/releases/download/underground-v0.1.0/LCS-Underground-Edition-underground-v0.1.0-Linux-x64-Player.zip)** — Ubuntu 22.04 or compatible, with GTK 3. Run **./lcs_new_age**; keep `lib/` and `data/` alongside it.
-- **[Browser player ZIP](https://github.com/woodk123/lcs-underground-edition/releases/download/underground-v0.1.0/LCS-Underground-Edition-underground-v0.1.0-Web-Player.zip)** — double-click **Play.cmd**. Requires Python 3.9 or later; opens **http://127.0.0.1:8765/**.
-
-The **[matching source ZIP](https://github.com/woodk123/lcs-underground-edition/releases/download/underground-v0.1.0/LCS-Underground-Edition-underground-v0.1.0-Source.zip)** is a separate download for building or modifying the game. See [build instructions](docs/BUILDING.md). If you redistribute a player ZIP, keep its matching source available alongside it under GPL v2.
-
-**Keep the same browser profile and address to keep using your browser saves.** `localhost`, another port or another browser has separate save storage. Export important saves from the game before clearing browser data.
-
-Windows and browser saves are separate. Use the game's export/import controls to transfer a campaign between them.
-
-**[Nightly builds](https://github.com/woodk123/lcs-underground-edition/releases?q=nightly-)** provide automatically checked Windows, Linux x64 and browser players when code or build inputs change. These are development prereleases; export important saves before trying them. The numbered release above remains available separately. See [nightly build details](docs/BUILDING.md#nightly-builds-on-github) and [workflow status](https://github.com/woodk123/lcs-underground-edition/actions/workflows/nightly.yml).
 
 ## More information
 

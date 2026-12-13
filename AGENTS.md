@@ -17,6 +17,12 @@ Start with the closest [focused check](docs/TESTING.md#choose-focused-checks). R
 - **Standard** — For a local rule or panel, exercise the actual outcome or interaction. Judge UI in a running view. Check focus, cancel, return, retained selection and scroll, and compact/enlarged layouts where affected.
 - **Full** — For major features or connected flows, check the affected journeys once the work settles. Run [shared acceptance](docs/TESTING.md#shared-acceptance-journey) with `python scripts/shared_acceptance.py` for changes spanning creation, orders, navigation or saves. Preserve fresh continuation and prepared branches. Run [release checks](docs/TESTING.md#release-checks) for releases.
 
+## README screenshots
+
+Keep at least **six distinct, current in-game screenshots** embedded in the root README. Include a fight in progress and a wounded character with the medical record visible. Show the range of play with the other shots, from a consequential decision at HQ to a pursuit or a political result. A title screen or several frames of one encounter cannot substitute for six gameplay views.
+
+For each numbered release and substantial visual change, review the gallery against the running build. Replace stale shots, check captions and download links, and inspect the images at README width for legibility, clipping, tooltips and test labels. Use disposable campaigns, describe prepared conditions honestly and keep screenshots free of private data. Give each image useful alt text. Put only the selected images and [capture notes](docs/screenshots/README.md) in `docs/screenshots/`, with build identity and reproduction details. Keep raw captures and reports ignored.
+
 ## Repository and delivery
 
 Start with Git status and preserve concurrent edits. Flutter lives in `upstream/`. Run repository scripts from the root. Keep captures and reports in ignored `.local/` or `reports/`. Use the [pinned SDK](docs/BUILDING.md), restart fully after engine changes and run `python scripts/developer_doctor.py` before troubleshooting builds.
