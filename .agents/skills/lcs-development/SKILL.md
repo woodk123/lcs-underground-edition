@@ -1,49 +1,32 @@
 ---
 name: lcs-development
-description: Develop and maintain the LCS Underground Edition repository, selecting focused checks, preparing traceable development builds, and investigating original gameplay readers. Use for this repository's Flutter game, build tools, tests, assets, and development documentation.
+description: Use for LCS Underground Edition Flutter development, testing, build tools, assets and project documentation. Select focused checks and investigate original gameplay readers.
 ---
 
 # LCS development
 
-Work from the repository containing `upstream/`, `scripts/toolchain.json` and `AGENTS.md`. Read the applicable `AGENTS.md` first; it owns repository policy. Keep commands relative to that root so the workflow works in another checkout or worktree.
+Start at the repository root. Use [AGENTS.md](../../../AGENTS.md) to choose Quick, Standard or Full verification. Open only the guide sections needed for the task. If the change reaches another screen, gameplay handler or saved state, reassess the level.
 
-## Find the relevant boundary
+## Find the relevant guide
 
-Use the maintained guides rather than copying their commands or test lists into this skill:
-
-| Work | Read when needed |
+| Task | Start here |
 |---|---|
-| Setup, dependencies, serializers or local builds | [Building](../../../docs/BUILDING.md), using the pinned `scripts/toolchain.json` SDK. |
-| Choosing regressions or reviewing an interaction | [Focused checks](../../../docs/TESTING.md#choose-focused-checks) and [development lessons](../../../docs/DEVELOPMENT_LESSONS.md). |
-| UI extraction, source actions or awaited readers | [Architecture](../../../docs/ARCHITECTURE.md), then [input ownership](../../../docs/INPUT_OWNERSHIP.md) or [Classic keyboard contract](../../../docs/CLASSIC_KEYBOARD.md) for input work. |
-| Exploratory engine play or a stuck reader | [Development MCP](../../../docs/DEV_MCP.md). |
-| Runtime artwork, masters, manifests or portraits | [Assets](../../../docs/ASSETS.md) and, for faces, [portrait library](../../../docs/PORTRAIT_LIBRARY.md). |
-| Version/save handling, a commit, push or release | [Versioning](../../../docs/VERSIONING.md), including its commit/push checklist. |
+| Documentation or skill edits | [Local documentation checks](../../../docs/TESTING.md#documentation-and-skill-checks) |
+| Setup, serializers or builds | [Development mode](../../../docs/BUILDING.md#development-mode) |
+| Defect or regression | [Focused checks](../../../docs/TESTING.md#choose-focused-checks) |
+| UI or gameplay | [Source ownership map](../../../docs/ARCHITECTURE.md#find-the-owner-of-a-change) |
+| Input or shortcuts | [Input ownership](../../../docs/INPUT_OWNERSHIP.md) or [Classic keyboard contract](../../../docs/CLASSIC_KEYBOARD.md) |
+| Browser helpers | [Browser readiness and sequencing](../../../docs/TESTING.md#browser-regressions) |
+| Exploratory play | [Development MCP](../../../docs/DEV_MCP.md) |
+| Art | [Assets](../../../docs/ASSETS.md) or [portraits](../../../docs/PORTRAIT_LIBRARY.md) |
+| Player-visible changes, saves, commits or releases | [Versioning](../../../docs/VERSIONING.md) |
 
-Inspect Git status before edits. Identify existing changes and task-owned paths. When delegating, agree file ownership and coordinate shared SDKs, generated output and QA ports; a parallel report does not establish an integrated build.
+## Work from the failure
 
-If local setup is uncertain, run `python scripts/developer_doctor.py` first. The building guide describes its optional browser, MCP and tooling checks. A passing prerequisite inventory does not establish current serializers, passing code checks or an accepted build.
+Reproduce a known defect at the point where it occurs. Start with the closest existing regression. Check the underlying calculation before editing help text. For tools, test the affected command and its failure cases.
 
-## Choose the working loop
+For a management screen, inspect the handler alongside the action list. Equipment number keys unequip immediately. Keep comparison separate from commands. If a page key lacks clickable metadata, expose the existing action from the reader. Keep costs, eligibility and warnings visible.
 
-For a known defect, reproduce the actual failing boundary and start with its existing focused regression. Keep the original reader and exact observed action/revision authoritative; presentation state and source input have different owners. Check the source calculation before changing explanatory text.
+During MCP play, observe again after a timeout or rejection before retrying. For final acceptance, pin the prepared hash and retain the loaded build identity and trace. Close the disposable session.
 
-For internal tools or documentation, run the relevant tooling tests or verify the documented commands and references. Use the [local documentation check](../../../docs/TESTING.md#documentation-and-skill-checks) after guide or skill edits; it needs no Flutter build. A Flutter player build is useful only when the affected behavior needs it. Keep generated evidence under ignored `.local/` or `reports/` and distinguish a current run from historical evidence.
-
-For UI or routing work, define the complete interaction before editing: retained selection/scroll, cancellation, revisiting, focus and relevant compact/enlarged layouts. Once source settles, use the shared acceptance journey for changes spanning creation, orders, navigation or saves. Preserve its new founder's continuation and separately declared prepared scenarios. Follow the testing guide for supplemental journeys outside that coverage.
-
-When simplifying a dense management reader, inspect its handler as well as its action list. Equipment number keys unequip rather than select, and existing page keys may lack clickable metadata. Keep comparison/selection separate from those commands; expose missing capabilities from the original reader with its existing keys rather than inventing journal-only inputs. Keep decision-critical costs, eligibility and warnings visible when moving supporting explanations into details.
-
-For browser-helper changes, follow the [current-reader readiness rules](../../../docs/TESTING.md#browser-regressions). Use the current routed reader, actual enabled controls and measured visible bounds; retain the original campaign and outcome checks when repairing timing or geometry assumptions. Run supplemental gameplay journeys sequentially as the guide requires; the shared acceptance runner owns its separate worker limit.
-
-## Investigate through the development MCP
-
-Prepare the cached development build with `python scripts/prepare_dev_mcp.py`, then start a disposable session as described in its guide. Observe the current reader, choose one of its current action IDs and send its observed revision. After an action fails or times out, observe again before deciding what to do: the action may already have been accepted.
-
-For final development acceptance, pin `lcs_start.expectedHash` to preparation's `main_js_sha256`. Record the startup result's original `compiledSource`, current `checkedSource` and loaded `mainJsSha256` together; a verified cache hit can retain an older compiled commit.
-
-Use inspection and captures to explain the defect; save the action trace and actual loaded-build identity. Keep each attempt in a new ignored output directory, retaining the initial failure's diagnostics beside any successful retry. Use the native export flow for a restorable checkpoint rather than synthesizing a save from inspection. Close the owned session when finished. Turn a discovered defect into an ordinary regression and, where relevant, a browser journey; structured engine control cannot verify pointer bounds, focus or layout.
-
-## Leave a reviewable result
-
-Review the integrated diff and run checks matched to the final change. State what changed, the checks actually run, the source/build identity when applicable, and remaining limits. Review player impact before a commit or push: internal maintenance retains the game version; a completed player-visible batch follows the version policy. Versioning or preparing a build does not authorize publication or deployment.
+Review the integrated diff. Report the result, checks run and any gaps briefly. Include build identity when relevant and follow the repository checklist for commits and pushes.

@@ -6,12 +6,20 @@ Use `python scripts/developer_doctor.py` for a read-only local setup inventory b
 
 ## Development practice
 
-Follow [development lessons](docs/DEVELOPMENT_LESSONS.md) for the working loop and checks matched to the change.
+Choose checks by what could break. Read only the relevant sections of the linked guides. Use the highest level that applies to the whole change.
+
+| Level | When to use it | What to run |
+|---|---|---|
+| Quick | Documentation, skill edits, isolated wording or internal fixes with no interaction or layout impact | Check the affected text, source facts or focused regression. For docs and skills run `python scripts/verify_docs.py`. Skip unrelated builds. |
+| Standard | A panel, layout, local gameplay rule or other self-contained behavior | Run [focused checks](docs/TESTING.md#choose-focused-checks) and verify the affected interaction or rule. For UI changes follow the journey checks below. |
+| Full | Major features, changes spanning creation, orders, navigation or saves, or release preparation | Start with focused checks. Once the source settles, run the applicable integrated journeys below and [release checks](docs/TESTING.md#release-checks) for releases. |
+
+Use [development lessons](docs/DEVELOPMENT_LESSONS.md#choose-checks-by-the-failure-being-prevented) for specific risks. Reuse passing checks from this task while their inputs and coverage remain valid. Version, save and publication rules apply at every level.
 
 - Inspect Git status before editing, preserve concurrent work, and stage only an explicit task-owned path allowlist when committing.
 - Keep the original gameplay reader and source-authored action identities/revisions authoritative. Inspection, help and cosmetic animation must preserve campaign state, pending input and gameplay RNG.
 - For UI/routing changes, check the affected journey with retained scroll/selection state, cancellation, revisiting screens and keyboard focus. Include compact/enlarged layouts where affected; an isolated widget pass does not cover the whole interaction.
-- Iterate with focused checks, then verify the integrated result appropriate to the change. Use the pinned SDK, fully restart after engine changes, and identify the exact build served during isolated browser QA. Keep historical test/timing reports distinct from current verification.
+- Use the pinned SDK, fully restart after engine changes, and identify the exact build served during isolated browser QA. Keep historical test/timing reports distinct from current verification.
 - For changes spanning creation, orders, navigation or saves, use the [shared acceptance journey](docs/TESTING.md#shared-acceptance-journey): `python scripts/shared_acceptance.py`. Preserve its fresh-campaign continuation and explicitly prepared branch coverage when extending it.
 - For interactive engine debugging and exploratory playthroughs, use the [development MCP](docs/DEV_MCP.md). Prepare a current build with `python scripts/prepare_dev_mcp.py`; its cache verifies source and compiled artifacts. Start a disposable session, choose current action IDs with their observed revision, and retain captures/traces for defects. Use ordinary regression/browser checks for the resulting fix; MCP source actions alone do not establish UI layout, focus or pointer behavior.
 
