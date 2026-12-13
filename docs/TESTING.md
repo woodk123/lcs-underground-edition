@@ -2,7 +2,7 @@
 
 Run commands from the repository root unless noted otherwise. For Flutter checks, install the [pinned toolchain](BUILDING.md) and resolve dependencies/generate serializers using [Development mode](BUILDING.md#development-mode) first. A release build is not required for unit tests. Documentation checks below need only Python.
 
-Start with [focused checks](#choose-focused-checks) while iterating, then [shared acceptance](#shared-acceptance-journey) when the common player journey is affected. [Isolated browser setup](#prepare-an-isolated-web-build) prepares one build for the supplemental graphical journeys below; [release checks](#release-checks) cover extracted packages and manual acceptance.
+Use [the scope of the change](../AGENTS.md#check-what-can-break) to pick checks from this guide. While prototyping, use the quickest way to see whether the idea works. Once the design settles, verify the behaviour that will stay. Reserve [release checks](#release-checks) for release preparation.
 
 ## Documentation and skill checks
 
@@ -28,7 +28,11 @@ For exploratory gameplay and stuck-reader investigation, use the [development MC
 
 ### Choose focused checks
 
-Start with the row matching the changed boundary; combine rows when a change crosses boundaries. These are existing regressions, not substitutes for the integrated journeys. Dart file names below are relative to `upstream/test/`; tooling paths are relative to the repository root.
+Pick the closest regression that can catch the failure. The table lists available coverage. Stop when the affected behaviour is verified, including any required integration, [version or save checks](VERSIONING.md#save-compatibility). Reuse a run that already covers the same risk on the same inputs.
+
+For example, correcting a typo in Orders only needs a text check if it cannot affect layout or behaviour. Changing the width of its rows needs a look at the running list at normal and enlarged sizes. Changing who receives an order needs the actual reader and [shared acceptance](#shared-acceptance-journey). Add a separate browser journey only for behaviour the shared run misses.
+
+Dart file names below are relative to `upstream/test/`. Tooling paths are relative to the repository root.
 
 | Changed area | Focused test files | Integrated verification |
 |---|---|---|

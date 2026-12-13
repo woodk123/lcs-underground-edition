@@ -1,4 +1,5 @@
 interface:
-  display_name: "LCS Development"
-  short_description: "Maintain LCS with focused checks and traceable builds"
-  default_prompt: "Use $lcs-development to make and verify the requested LCS improvement."
+  display_name: "LCS Underground Edition"
+  short_description: "Design, prototype and refine LCS gameplay and screens"
+  brand_color: "#B82D1A"
+  default_prompt: "Use $lcs-development to improve this part of LCS and check how it plays."

@@ -1,6 +1,6 @@
 # Development lessons
 
-Reuse the original gameplay handlers, test complete interactions early, and keep builds traceable. Recurring follow-up fixes have involved navigation, retained UI state, hidden choices and misleading explanations. Faster development depends on catching those problems before rebuilding and reviewing a whole player.
+Use these notes to investigate a matching problem. [Repository guidance](../AGENTS.md#check-what-can-break) sets the scope of checks for current work. Keep one-off failures with their regression tests and capture recurring lessons here when they help explain a decision.
 
 These practices combine the locally available project sessions of 13–18 October 2026 with repository maintenance checked on 24 October. Detailed commands remain in [Building](BUILDING.md), [Testing](TESTING.md), [Architecture](ARCHITECTURE.md), [Assets](ASSETS.md) and [Versioning](VERSIONING.md).
 
