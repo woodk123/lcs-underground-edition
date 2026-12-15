@@ -35,87 +35,101 @@ class OrganisationOrderWorkspace extends StatelessWidget {
   final Widget? search;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              heading,
-              key: const ValueKey('journal-orders-heading'),
-              style: JournalPalette.title,
-            ),
-          ),
-          if (onToggleMap != null)
-            TextButton.icon(
-              key: const ValueKey('journal-orders-map-toggle'),
-              onPressed: onToggleMap,
-              icon: Icon(showMap ? Icons.list : Icons.map_outlined, size: 17),
-              label: Text(showMap ? 'Tasks' : 'Map'),
-            ),
-        ],
-      ),
-      Expanded(
-        key: const ValueKey('journal-order-workspace'),
-        child: IndexedStack(
-          index: showMap ? 1 : 0,
-          sizing: StackFit.expand,
+  Widget build(BuildContext context) {
+    final phone = phoneLayout(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            ExcludeFocus(
-              excluding: showMap,
-              // Task-only headings keep their height while this pane is
-              // hidden, so map browsing cannot clamp the task scroll offset.
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Divider(
-                    height: 6,
-                    thickness: 2,
-                    color: JournalPalette.ink,
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4, bottom: 9),
-                    child: Text(
-                      'Click a task to review it first. Its shortcut assigns it immediately.',
-                      key: ValueKey('journal-orders-keyboard-help'),
-                      style: JournalPalette.small,
-                    ),
-                  ),
-                  ?search,
-                  if (categories.length > 1)
-                    Wrap(spacing: 5, runSpacing: 4, children: categories),
-                  if (categories.length > 1) const SizedBox(height: 6),
-                  Expanded(
-                    child: tasks.isNotEmpty || leadingTask != null
-                        ? ListView(
-                            key: PageStorageKey(taskStorageId),
-                            controller: taskScrollController,
-                            padding: EdgeInsets.zero,
-                            children: [?leadingTask, ...tasks],
-                          )
-                        : Center(
-                            child: Text(
-                              emptyMessage,
-                              style: JournalPalette.small,
-                            ),
-                          ),
-                  ),
-                ],
+            if (phone && !showMap && search != null)
+              Expanded(child: search!)
+            else
+              Expanded(
+                child: Text(
+                  heading,
+                  key: const ValueKey('journal-orders-heading'),
+                  style: JournalPalette.title,
+                ),
               ),
-            ),
-            ExcludeFocus(
-              excluding: !showMap,
-              child: KeyedSubtree(
-                key: const ValueKey('journal-order-map'),
-                child: map,
+            if (onToggleMap != null)
+              TextButton.icon(
+                key: const ValueKey('journal-orders-map-toggle'),
+                onPressed: onToggleMap,
+                icon: Icon(showMap ? Icons.list : Icons.map_outlined, size: 17),
+                label: Text(showMap ? 'Tasks' : 'Map'),
               ),
-            ),
           ],
         ),
-      ),
-    ],
-  );
+        Expanded(
+          key: const ValueKey('journal-order-workspace'),
+          child: IndexedStack(
+            index: showMap ? 1 : 0,
+            sizing: StackFit.expand,
+            children: [
+              ExcludeFocus(
+                excluding: showMap,
+                // Task-only headings keep their height while this pane is
+                // hidden, so map browsing cannot clamp the task scroll offset.
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Divider(
+                      height: 6,
+                      thickness: 2,
+                      color: JournalPalette.ink,
+                    ),
+                    if (!phone)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4, bottom: 9),
+                        child: Text(
+                          'Click a task to review it first. Its shortcut assigns it immediately.',
+                          key: ValueKey('journal-orders-keyboard-help'),
+                          style: JournalPalette.small,
+                        ),
+                      ),
+                    if (!phone) ?search,
+                    if (categories.length > 1)
+                      if (phone)
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          primary: false,
+                          child: Row(spacing: 6, children: categories),
+                        )
+                      else
+                        Wrap(spacing: 5, runSpacing: 4, children: categories),
+                    if (categories.length > 1) const SizedBox(height: 6),
+                    Expanded(
+                      child: tasks.isNotEmpty || leadingTask != null
+                          ? ListView(
+                              key: PageStorageKey(taskStorageId),
+                              controller: taskScrollController,
+                              padding: EdgeInsets.zero,
+                              children: [?leadingTask, ...tasks],
+                            )
+                          : Center(
+                              child: Text(
+                                emptyMessage,
+                                style: JournalPalette.small,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+              ExcludeFocus(
+                excluding: !showMap,
+                child: KeyedSubtree(
+                  key: const ValueKey('journal-order-map'),
+                  child: map,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// A source category's display values, with navigation supplied by the journal.
@@ -138,7 +152,7 @@ class OrganisationOrderCategoryView extends StatelessWidget {
     onPressed: onSelect,
     style: OutlinedButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      minimumSize: const Size(44, 32),
+      minimumSize: Size(44, phoneLayout(context) ? 44 : 32),
       backgroundColor: selected ? JournalPalette.ink : JournalPalette.page,
     ),
     child: Wrap(
@@ -264,7 +278,8 @@ class OrganisationOrderTaskView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (categoryLabel == null) ...[
+                              if (categoryLabel == null &&
+                                  !phoneLayout(context)) ...[
                                 const SizedBox(width: 8),
                                 JournalShortcutBadge(shortcut: shortcut),
                               ],

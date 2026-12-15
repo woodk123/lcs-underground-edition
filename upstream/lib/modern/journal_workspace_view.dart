@@ -24,8 +24,14 @@ class JournalWorkspaceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stacked = choices != null && MediaQuery.sizeOf(context).width < 900;
-    final margin = compact ? 10.0 : 16.0;
+    final phone = phoneLayout(context);
+    final size = MediaQuery.sizeOf(context);
+    final stacked = choices != null && size.width < (phone ? 620 : 900);
+    final margin = phone
+        ? 4.0
+        : compact
+        ? 10.0
+        : 16.0;
     return Padding(
       padding: EdgeInsets.all(margin),
       child: Column(
@@ -46,7 +52,11 @@ class JournalWorkspaceView extends StatelessWidget {
               ],
             ),
           ),
-          if (stacked) SizedBox(height: 180, child: choices),
+          if (stacked)
+            SizedBox(
+              height: phone ? (size.height * .28).clamp(72.0, 180.0) : 180,
+              child: choices,
+            ),
           if (input != null) ...[const SizedBox(height: 10), input!],
         ],
       ),

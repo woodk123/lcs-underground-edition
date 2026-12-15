@@ -3949,23 +3949,89 @@ void main() {
     });
   }
 
-  testWidgets(
-    'phone-width journal retains readable pages and scrolls to day controls',
-    (tester) async {
-      await mount(tester, size: const Size(360, 640));
-      final scroll = find.byKey(const ValueKey('journal-narrow-scroll'));
-      expect(scroll, findsOneWidget);
-      expect(tester.getSize(find.byType(OrganisationJournal)).width, 360);
-      final advance = _key('journal-advance-day');
-      await tester.ensureVisible(advance);
-      await tester.pumpAndSettle();
-      final rect = tester.getRect(advance);
-      expect(rect.left, greaterThanOrEqualTo(0));
-      expect(rect.right, lessThanOrEqualTo(360));
-      expect(advance.hitTestable(), findsOneWidget);
+  for (final size in [const Size(384, 750), const Size(824, 360)]) {
+    testWidgets('phone daily plan and equipment return at $size', (
+      tester,
+    ) async {
+      await mount(tester, size: size);
+      final before = campaignSnapshot();
+      await tester.tap(find.byTooltip('Reading size'));
+      await _settle(tester);
+      await tester.tap(find.text('150%'));
+      await _settle(tester);
+      await _tap(tester, 'journal-daily-plan');
+      expect(_key('daily-plan-close').hitTestable(), findsOneWidget);
+      await _tap(tester, 'daily-plan-close');
+      await _tap(tester, 'journal-equipment');
+      expect(_key('journal-management-back').hitTestable(), findsOneWidget);
+      await _tap(tester, 'journal-management-back');
+      expect(_key('journal-orders').hitTestable(), findsOneWidget);
+      if (find.byTooltip('More crew actions').evaluate().isNotEmpty) {
+        await tester.tap(find.byTooltip('More crew actions'));
+        await _settle(tester);
+      }
+      await _tap(tester, 'journal-clipboard');
+      expect(_key('personnel-directory'), findsOneWidget);
+      expect(campaignSnapshot(), before);
+    });
+
+    testWidgets('phone orders retain search and draft on rotation at $size', (
+      tester,
+    ) async {
+      await mount(tester, size: size);
+      final before = campaignSnapshot();
+      await tester.tap(find.byTooltip('Reading size'));
+      await _settle(tester);
+      await tester.tap(find.text('150%'));
+      await _settle(tester);
+      await business(tester);
+      final search = _key('journal-order-search');
+      await tester.enterText(search, 'mon');
+      await _settle(tester);
+      final focus = FocusManager.instance.primaryFocus;
+      tester.view.physicalSize = Size(
+        size.width,
+        size.height > 500 ? 406 : 186,
+      );
+      await _settle(tester);
+      expect(FocusManager.instance.primaryFocus, same(focus));
+      expect(tester.testTextInput.isVisible, isTrue);
+      tester.testTextInput.enterText('money');
+      await _settle(tester);
+      tester.view.physicalSize = size;
+      await _settle(tester);
+      expect(FocusManager.instance.primaryFocus, same(focus));
+      expect(_key('journal-activity:donations').hitTestable(), findsOneWidget);
+      await _tap(tester, 'journal-activity:donations');
+      tester.view.physicalSize = size.flipped;
+      await _settle(tester);
+      expect(_key('journal-confirm-order').hitTestable(), findsOneWidget);
+      await _tap(tester, 'journal-cancel-order');
+      expect(
+        tester.widget<TextField>(_key('journal-order-search')).controller!.text,
+        'money',
+      );
+      await _tap(tester, 'journal-finish-orders');
+      expect(_key('journal-orders').hitTestable(), findsOneWidget);
+      expect(campaignSnapshot(), before);
       expect(tester.takeException(), isNull);
-    },
-  );
+    });
+  }
+
+  testWidgets('phone-width journal keeps orders and day controls in reach', (
+    tester,
+  ) async {
+    await mount(tester, size: const Size(360, 640));
+    expect(_key('journal-orders').hitTestable(), findsOneWidget);
+    expect(_key('journal-save-exit').hitTestable(), findsOneWidget);
+    expect(tester.getSize(find.byType(OrganisationJournal)).width, 360);
+    final advance = _key('journal-advance-day');
+    final rect = tester.getRect(advance);
+    expect(rect.left, greaterThanOrEqualTo(0));
+    expect(rect.right, lessThanOrEqualTo(360));
+    expect(advance.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('an active siege cannot advertise an available day advance', (
     tester,

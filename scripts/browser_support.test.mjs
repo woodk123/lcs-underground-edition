@@ -60,6 +60,16 @@ test('failed page setup closes its new context without masking the original fail
   assert.ok(closed);
 });
 
+test('phone QA starts with the requested touch viewport before navigation', async () => {
+  const device = { viewport: { width: 384, height: 750 }, hasTouch: true, isMobile: true,
+    deviceScaleFactor: 3, userAgent: 'Android test browser' };
+  const browser = { async newContext(options) {
+    assert.deepEqual(options, { ...device, acceptDownloads: true });
+    return { async newPage() { return Object.assign(new EventEmitter(), { setDefaultTimeout() {} }); } };
+  } };
+  await createQaPage(browser, { device, report: {}, errorContext: () => ({}), timeout: 8000 });
+});
+
 test('reader waits reject stale/missing readers and observe labels and editable values', async () => {
   let host = null, disposed = false;
   const document = { querySelector: () => host };

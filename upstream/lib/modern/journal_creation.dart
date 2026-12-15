@@ -61,6 +61,7 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
   final _mainScroll = ScrollController();
   final _dossierScroll = ScrollController();
   int? _sentRevision;
+  bool _showRecord = false;
 
   @override
   void didUpdateWidget(JournalCreationPage oldWidget) {
@@ -70,6 +71,7 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
         oldWidget.context.step != widget.context.step ||
         oldWidget.context.portraitChoices.values.firstOrNull !=
             widget.context.portraitChoices.values.firstOrNull) {
+      _showRecord = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _mainScroll.hasClients) _mainScroll.jumpTo(0);
       });
@@ -155,6 +157,15 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
                     creation.portraitChoices.isEmpty,
               )
               .toList();
+          if (phoneLayout(context)) {
+            return _phonePage(
+              creation,
+              answers,
+              footerChoices,
+              revision,
+              bounds,
+            );
+          }
           return ColoredBox(
             key: const ValueKey('journal-creation-page'),
             color: JournalPalette.desk,
@@ -230,6 +241,131 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
       ),
     ),
   );
+
+  Widget _phonePage(
+    CreationContext creation,
+    List<CreationChoice> answers,
+    List<CreationChoice> footer,
+    int revision,
+    BoxConstraints bounds,
+  ) {
+    final portraits = creation.portraitChoices.isNotEmpty;
+    final naming = creation.stage == CreationStage.name;
+    final record = _showRecord && !portraits;
+    final short = bounds.maxHeight < 285;
+    return Material(
+      key: const ValueKey('journal-creation-page'),
+      color: JournalPalette.page,
+      child: DefaultTextStyle(
+        style: JournalPalette.body,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!short || record)
+              Row(
+                children: [
+                  if (!portraits)
+                    IconButton(
+                      tooltip: record ? 'Back to choices' : 'Founding record',
+                      onPressed: () => setState(() => _showRecord = !record),
+                      icon: Icon(
+                        record ? Icons.arrow_back : Icons.badge_outlined,
+                      ),
+                    ),
+                  Expanded(
+                    child: Text(
+                      record ? 'Founding record' : creation.title,
+                      key: const ValueKey('creation-title'),
+                      style: JournalPalette.title.copyWith(fontSize: 20),
+                    ),
+                  ),
+                  if (creation.step != null && creation.totalSteps != null)
+                    Text(
+                      '${creation.step}/${creation.totalSteps}',
+                      key: const ValueKey('creation-step'),
+                      style: JournalPalette.heading.copyWith(
+                        color: JournalPalette.binding,
+                      ),
+                    ),
+                  if (!portraits && widget.onHelp != null)
+                    IconButton(
+                      tooltip: 'Field guide',
+                      onPressed: widget.onHelp,
+                      icon: const Icon(Icons.menu_book_outlined),
+                    ),
+                ],
+              ),
+            const Divider(
+              height: 3,
+              thickness: 3,
+              color: JournalPalette.binding,
+            ),
+            Expanded(
+              key: const ValueKey('phone-creation-body'),
+              child: record
+                  ? creation.founder == null
+                        ? _chapterNotes(creation)
+                        : _founderDossier(creation, creation.founder!)
+                  : _mainPage(creation, answers, revision, true),
+            ),
+            if (!short || !naming)
+              Material(
+                color: JournalPalette.inset,
+                child: Row(
+                  children: [
+                    if (!portraits && widget.readingControl != null)
+                      widget.readingControl!,
+                    if (record)
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => setState(() => _showRecord = false),
+                          child: const Text('Back to choices'),
+                        ),
+                      )
+                    else if (portraits)
+                      for (final choice in footer)
+                        Expanded(
+                          child: TextButton(
+                            onPressed: _dispatch(
+                              choice.key,
+                              revision,
+                              creation,
+                            ),
+                            child: Text(
+                              choice.label,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        )
+                    else if (!naming &&
+                        (footer.isNotEmpty || creation.choices.isEmpty))
+                      Expanded(
+                        child: FilledButton(
+                          key: const ValueKey('creation-continue'),
+                          onPressed: _dispatch(
+                            footer.firstOrNull?.key ?? 'Enter',
+                            revision,
+                            creation,
+                            acknowledge: footer.isEmpty,
+                          ),
+                          child: Text(footer.firstOrNull?.label ?? 'Continue'),
+                        ),
+                      )
+                    else if (!naming)
+                      const Expanded(
+                        child: Text(
+                          'Choosing an answer makes it final.',
+                          style: JournalPalette.small,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _masthead(CreationContext creation, bool narrow) => Padding(
     padding: EdgeInsets.symmetric(horizontal: narrow ? 14 : 22, vertical: 14),
@@ -416,6 +552,16 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      if (phoneLayout(context)) ...[
+        if (creation.subtitle.isNotEmpty) ...[
+          Text(creation.subtitle, style: JournalPalette.body),
+          const SizedBox(height: 10),
+        ],
+        if (creation.portraitId != null &&
+            creation.portraitChoices.isEmpty &&
+            creation.founder == null)
+          _portraitChooser(creation, revision),
+      ],
       if (creation.portraitChoices.isNotEmpty)
         LayoutBuilder(
           builder: (context, bounds) {
@@ -749,7 +895,9 @@ class _JournalCreationPageState extends State<JournalCreationPage> {
                 child: FounderPortraitPreview(
                   key: const ValueKey('creation-portrait-preview'),
                   portraitId: creation.portraitId!,
-                  size: bounds.maxWidth.clamp(120.0, 245.0),
+                  size: phoneLayout(context)
+                      ? 132
+                      : bounds.maxWidth.clamp(120.0, 245.0),
                 ),
               ),
             ),

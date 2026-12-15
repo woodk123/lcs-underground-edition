@@ -281,8 +281,9 @@ class JournalNetworkViewState extends State<JournalNetworkView> {
     builder: (context, _) => LayoutBuilder(
       builder: (context, bounds) {
         final stacked =
+            phoneLayout(context) ||
             bounds.maxWidth < 1000 &&
-            MediaQuery.textScalerOf(context).scale(14) > 16;
+                MediaQuery.textScalerOf(context).scale(14) > 16;
         if (_agents.isEmpty) return _empty();
         if (stacked) {
           return ListView(

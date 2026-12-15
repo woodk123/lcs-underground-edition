@@ -175,6 +175,7 @@ class OrganisationCrewMemberView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = phoneLayout(context);
     final numberKey = data.numberKey;
     final injury = data.injury;
     final nameLabel = Text(
@@ -197,7 +198,11 @@ class OrganisationCrewMemberView extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: JournalPalette.small.copyWith(
-          fontSize: solo ? 16 : 12,
+          fontSize: solo
+              ? 16
+              : phone
+              ? 14
+              : 12,
           height: solo ? 1.4 : 1.25,
           fontWeight: FontWeight.w700,
           color: solo
@@ -249,7 +254,7 @@ class OrganisationCrewMemberView extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (numberKey != null) ...[
+                      if (numberKey != null && !phone) ...[
                         JournalShortcutBadge(shortcut: numberKey),
                         const SizedBox(width: 5),
                       ],
@@ -278,7 +283,7 @@ class OrganisationCrewMemberView extends StatelessWidget {
                                 'journal-member-skills:${data.personId}',
                               ),
                               style: JournalPalette.small.copyWith(
-                                fontSize: solo ? 14 : 12,
+                                fontSize: solo || phone ? 14 : 12,
                                 height: solo ? 1.35 : 1.25,
                               ),
                             ),
@@ -291,7 +296,7 @@ class OrganisationCrewMemberView extends StatelessWidget {
                                     'journal-member-weapon:${data.personId}',
                                   ),
                                   style: JournalPalette.small.copyWith(
-                                    fontSize: solo ? 14 : 12,
+                                    fontSize: solo || phone ? 14 : 12,
                                     height: solo ? 1.35 : 1.25,
                                   ),
                                 ),
@@ -303,7 +308,7 @@ class OrganisationCrewMemberView extends StatelessWidget {
                                       'journal-member-clothing:${data.personId}',
                                     ),
                                     style: JournalPalette.small.copyWith(
-                                      fontSize: solo ? 14 : 12,
+                                      fontSize: solo || phone ? 14 : 12,
                                       height: solo ? 1.35 : 1.25,
                                       color: data.clothingWarning
                                           ? JournalPalette.danger
@@ -358,8 +363,8 @@ class OrganisationCrewMemberView extends StatelessWidget {
             ),
             if (!solo && !stacked) juiceBadge,
             SizedBox(
-              width: 26,
-              height: 26,
+              width: phone ? 44 : 26,
+              height: phone ? 44 : 26,
               child: IconButton(
                 key: ValueKey('hq-dossier:${data.personId}'),
                 tooltip: 'Dossier: ${data.name}',
@@ -370,13 +375,13 @@ class OrganisationCrewMemberView extends StatelessWidget {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   minimumSize: const Size(24, 24),
                 ),
-                icon: const Icon(Icons.person_search, size: 16),
+                icon: Icon(Icons.person_search, size: phone ? 21 : 16),
               ),
             ),
             if (allocating)
               SizedBox(
-                width: 26,
-                height: 26,
+                width: phone ? 44 : 26,
+                height: phone ? 44 : 26,
                 child: IconButton(
                   key: ValueKey('journal-remove-member:${data.personId}'),
                   tooltip: 'Remove ${data.name} from this squad',

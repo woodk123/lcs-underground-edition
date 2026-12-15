@@ -6,6 +6,12 @@ import 'package:flutter/services.dart';
 /// Reading preference shared by journal pages and app-level overlays.
 final journalReadingScale = ValueNotifier<double>(1);
 
+/// Use the usable browser viewport, including changes from the soft keyboard.
+bool phoneLayout(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width < 650 || (size.width < 1024 && size.height < 510);
+}
+
 /// Newsprint, black ink and a second plate for vermilion. Keep status
 /// colours distinct from the editorial accent and selection highlight.
 abstract final class JournalPalette {

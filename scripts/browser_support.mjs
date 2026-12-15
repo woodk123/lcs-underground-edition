@@ -9,11 +9,11 @@ export const QA_URL = 'http://127.0.0.1:18879/';
 // Each journey owns its navigation and reader waits. Replace only its disposable
 // storage context here, attaching error evidence before any page is loaded.
 export async function createQaPage(browser, {
-  previousContext, report, errorContext, timeout,
+  previousContext, report, errorContext, timeout, device = {},
 }) {
   await previousContext?.close();
   const context = await browser.newContext({
-    viewport: { width: 1440, height: 1000 }, acceptDownloads: true,
+    viewport: { width: 1440, height: 1000 }, ...device, acceptDownloads: true,
   });
   try {
     const page = await context.newPage();

@@ -14,7 +14,7 @@ The Underground Edition is a free, open-source political satire based on [Libera
 2. Pick a task and review the costs and risks. **Confirm order** commits it. A queued squad visit takes priority over individual work.
 3. Choose **Wait a day** or **Carry out your plans**. When you get back, open **Day report** to see cash changes, training progress and crew news. Reopen the latest report from **Reports** until you leave the campaign.
 
-Press **F1** for the field guide. The game needs at least **1024 × 720** of usable space. Use the reading size control to enlarge the text.
+Press **F1** for the field guide. Allow at least **1024 × 720** on desktop. Use the reading size control to enlarge the text. In the [phone layout](docs/TESTING.md#supported-window-sizes) introduced in 0.9.0, tap the menu at the top left for journal sections and the arrow beside Vehicles for more crew actions.
 
 ## Inside the campaign
 

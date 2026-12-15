@@ -21,6 +21,7 @@ class JournalTitleMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = phoneLayout(context);
     final revision = console.revision.value;
     final table =
         frame.menu == TitleMenu.saves || frame.menu == TitleMenu.scores;
@@ -44,6 +45,20 @@ class JournalTitleMenu extends StatelessWidget {
       }
     }
 
+    final heading = <Widget>[
+      const Divider(height: 5, thickness: 5, color: JournalPalette.binding),
+      const SizedBox(height: 12),
+      Semantics(
+        header: true,
+        child: Text(
+          frame.heading,
+          style: JournalPalette.title.copyWith(fontSize: phone ? 23 : 36),
+        ),
+      ),
+      if (frame.caption != null)
+        Text(frame.caption!, style: JournalPalette.heading),
+      Divider(height: phone ? 10 : 24, thickness: 2, color: JournalPalette.ink),
+    ];
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -51,36 +66,16 @@ class JournalTitleMenu extends StatelessWidget {
         ),
         child: JournalSurface(
           key: ValueKey('title-menu:${frame.menu.name}'),
-          padding: EdgeInsets.symmetric(
-            horizontal: table ? 22 : 30,
-            vertical: 20,
-          ),
+          padding: phone
+              ? const EdgeInsets.all(8)
+              : EdgeInsets.symmetric(horizontal: table ? 22 : 30, vertical: 20),
           child: Material(
             type: MaterialType.transparency,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Divider(
-                  height: 5,
-                  thickness: 5,
-                  color: JournalPalette.binding,
-                ),
-                const SizedBox(height: 12),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    frame.heading,
-                    style: JournalPalette.title.copyWith(fontSize: 36),
-                  ),
-                ),
-                if (frame.caption != null)
-                  Text(frame.caption!, style: JournalPalette.heading),
-                const Divider(
-                  height: 24,
-                  thickness: 2,
-                  color: JournalPalette.ink,
-                ),
+                if (!phone) ...heading,
                 Flexible(
                   child: SingleChildScrollView(
                     key: PageStorageKey(
@@ -90,6 +85,7 @@ class JournalTitleMenu extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (phone) ...heading,
                         if (frame.warning != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 4, bottom: 14),
@@ -126,7 +122,7 @@ class JournalTitleMenu extends StatelessWidget {
                   ),
                 ),
                 if (navigation.isNotEmpty) ...[
-                  const SizedBox(height: 12),
+                  SizedBox(height: phone ? 4 : 12),
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -207,10 +203,12 @@ class JournalTitleMenu extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 if (parts.length > 1)
-                  Text(
-                    parts.skip(1).join(': '),
-                    style: JournalPalette.heading.copyWith(
-                      color: JournalPalette.binding,
+                  Flexible(
+                    child: Text(
+                      parts.skip(1).join(': '),
+                      style: JournalPalette.heading.copyWith(
+                        color: JournalPalette.binding,
+                      ),
                     ),
                   )
                 else

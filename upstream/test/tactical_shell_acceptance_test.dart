@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show debugPrintSynchronously;
+import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,15 +111,13 @@ Future<void> _capture(WidgetTester tester, String name) async {
     find.byKey(_captureKey),
   );
   await tester.runAsync(() async {
-    final directory = await Directory(
-      '../reports/tactical-acceptance/shell',
-    ).create(recursive: true);
+    final directory = await Directory('../reports/tactical-acceptance/shell')
+        .create(recursive: true);
     final image = await boundary.toImage();
     try {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      await File(
-        '${directory.path}/synthetic-qa-$name.png',
-      ).writeAsBytes(bytes!.buffer.asUint8List());
+      await File('${directory.path}/synthetic-qa-$name.png')
+          .writeAsBytes(bytes!.buffer.asUint8List());
     } finally {
       image.dispose();
     }
@@ -383,6 +381,22 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyU, character: 'u');
     await tester.sendKeyEvent(LogicalKeyboardKey.keyG, character: 'g');
     await tester.pumpAndSettle();
+  }
+
+  for (final size in [const Size(384, 750), const Size(824, 360)]) {
+    acceptanceCase('phone field map and movement stay in reach at $size', (
+      tester,
+    ) async {
+      final reader = _SourceReader(tester);
+      final before = _state();
+      await mount(tester, size, 1);
+      expect(find.byTooltip('Move right').hitTestable(), findsOneWidget);
+      expect(_key('tactical-map-viewport').hitTestable(), findsOneWidget);
+      expect(_state(), before);
+      engine.console.sendInput('Enter');
+      await tester.pump();
+      expect(await reader.result, engine.Key.enter);
+    });
   }
 
   for (final (size, scale) in [

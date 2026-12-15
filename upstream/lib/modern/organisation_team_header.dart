@@ -76,7 +76,9 @@ class OrganisationTeamHeaderView extends StatelessWidget {
       padding: const EdgeInsets.only(top: 1),
       child: LayoutBuilder(
         builder: (context, bounds) {
-          final inlineCounters = compact && bounds.maxWidth >= 240;
+          final phone = phoneLayout(context);
+          final inlineCounters =
+              compact && bounds.maxWidth >= (phone ? 420 : 240);
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,8 +114,8 @@ class OrganisationTeamHeaderView extends StatelessWidget {
                     const SizedBox(width: 4),
                   ],
                   SizedBox(
-                    width: 24,
-                    height: 24,
+                    width: phone ? 44 : 24,
+                    height: phone ? 44 : 24,
                     child: IconButton(
                       key: const ValueKey('journal-skills'),
                       tooltip: 'Toggle crew and skills',
@@ -126,7 +128,7 @@ class OrganisationTeamHeaderView extends StatelessWidget {
                       ),
                       icon: Icon(
                         showingSkills ? Icons.groups : Icons.auto_graph,
-                        size: 16,
+                        size: phone ? 22 : 16,
                       ),
                     ),
                   ),

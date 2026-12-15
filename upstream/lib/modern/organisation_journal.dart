@@ -111,7 +111,6 @@ class OrganisationJournalState extends State<OrganisationJournal> {
   final _basesKey = GlobalKey<JournalBasesViewState>();
   JournalPeopleScope _peopleScope = JournalPeopleScope.people;
   bool _managementDialog = false;
-  final ScrollController _narrowJournalScroll = ScrollController();
   final ScrollController _sectionScroll = ScrollController();
   final _orderBrowser = OrganisationOrderBrowser();
   final PersonnelDirectoryController _personnel =
@@ -136,7 +135,6 @@ class OrganisationJournalState extends State<OrganisationJournal> {
 
   @override
   void dispose() {
-    _narrowJournalScroll.dispose();
     _sectionScroll.dispose();
     _orderBrowser.dispose();
     _visitFlow.removeListener(_visitChanged);
@@ -148,6 +146,7 @@ class OrganisationJournalState extends State<OrganisationJournal> {
 
   bool _orders = false, _skills = false, _pool = false;
   bool _showReports = false;
+  bool _moreTools = false;
   bool _personnelTools = false;
   bool _sourceKeyboardInput = false;
   Skill _poolSort = Skill.firearms;
@@ -268,6 +267,7 @@ class OrganisationJournalState extends State<OrganisationJournal> {
   bool get allocating => controller.assembly != null;
   bool get overview => console.screen == 'organisation';
   bool get _compactMapText =>
+      phoneLayout(context) ||
       widget.textScale > 1.1 && MediaQuery.sizeOf(context).width < 1000;
   bool get _compact => JournalPreferences.of(context).compact;
   bool get _showGuidance => JournalPreferences.of(context).showGuidance;
@@ -401,37 +401,19 @@ class OrganisationJournalState extends State<OrganisationJournal> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, bounds) {
-      if (bounds.maxWidth >= 650 || widget.fullSpreadDetail) {
-        return _journal(context);
-      }
-      // Keep the two-page journal readable on narrow browser windows. A
-      // visible horizontal scrollbar also exposes the map and day controls.
-      return Scrollbar(
-        controller: _narrowJournalScroll,
-        thumbVisibility: true,
-        trackVisibility: true,
-        scrollbarOrientation: ScrollbarOrientation.bottom,
-        child: SingleChildScrollView(
-          key: const ValueKey('journal-narrow-scroll'),
-          controller: _narrowJournalScroll,
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: 800,
-            height: bounds.maxHeight,
-            child: _journal(context),
-          ),
-        ),
-      );
-    },
-  );
-
-  Widget _journal(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => AnimatedBuilder(
     animation: controller,
     builder: (context, _) => LayoutBuilder(
       builder: (context, bounds) {
         final narrow = bounds.maxWidth < 1000;
+        final phone = phoneLayout(context);
+        final choosing =
+            phone &&
+            (_orders || activityFrame) &&
+            !planning &&
+            widget.detail == null &&
+            widget.inspectedPerson == null;
+        final typing = phone && bounds.maxHeight < 285;
         return ColoredBox(
           color: JournalPalette.ink,
           child: Padding(
@@ -440,7 +422,8 @@ class OrganisationJournalState extends State<OrganisationJournal> {
               style: JournalPalette.body,
               child: Column(
                 children: [
-                  _sectionTabs(narrow),
+                  if (!typing && !choosing)
+                    if (phone) _phoneSections() else _sectionTabs(narrow),
                   if (_normalHeadquarters)
                     DayReportStrip(
                       history: controller.dayHistory,
@@ -449,6 +432,7 @@ class OrganisationJournalState extends State<OrganisationJournal> {
                           : null,
                     ),
                   Expanded(
+                    key: const ValueKey('journal-page'),
                     child: _showPeople
                         ? JournalSurface(
                             padding: const EdgeInsets.all(12),
@@ -501,6 +485,8 @@ class OrganisationJournalState extends State<OrganisationJournal> {
                                 widget.detail ??
                                 (widget.section == JournalSection.reports.id
                                     ? _reportsContext(narrow)
+                                    : planning && phone && _visitAction != null
+                                    ? _jobCard(scrollHeading: true)
                                     : planning
                                     ? Row(
                                         children: [
@@ -524,6 +510,8 @@ class OrganisationJournalState extends State<OrganisationJournal> {
                                       )
                                     : _mapContext()),
                           )
+                        : phone
+                        ? _phoneDesk(choosing, typing)
                         : Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -544,10 +532,242 @@ class OrganisationJournalState extends State<OrganisationJournal> {
                             ],
                           ),
                   ),
-                  _footer(narrow),
+                  if (!choosing && !typing) _footer(narrow),
                 ],
               ),
             ),
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _phoneSections() {
+    final current = JournalSection.fromId(widget.section);
+    return Row(
+      children: [
+        Expanded(
+          child: PopupMenuButton<int>(
+            tooltip: 'Journal sections',
+            enabled: controller.canNavigate && !_hasUnconfirmedDraft,
+            onSelected: (id) => widget.onSection?.call(id),
+            itemBuilder: (_) => [
+              for (final section in JournalSection.values)
+                CheckedPopupMenuItem(
+                  checked: section == current,
+                  value: section.id,
+                  child: Text(section.label),
+                ),
+            ],
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  const Icon(Icons.menu, color: JournalPalette.card),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      current?.label ?? 'Journal',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: JournalPalette.title.copyWith(
+                        fontSize: 18,
+                        color: JournalPalette.card,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        PopupMenuButton<double>(
+          tooltip: 'Reading size',
+          initialValue: widget.textScale,
+          onSelected: widget.onTextScale,
+          icon: const Icon(Icons.text_fields, color: JournalPalette.brassLight),
+          itemBuilder: (_) => [
+            for (final scale in [1.0, 1.25, 1.5])
+              PopupMenuItem(
+                value: scale,
+                child: Text('${(scale * 100).round()}%'),
+              ),
+          ],
+        ),
+        const JournalPreferencesButton(color: JournalPalette.brassLight),
+        IconButton(
+          tooltip: 'Field guide',
+          onPressed: widget.onHelp,
+          icon: const Icon(
+            Icons.menu_book_outlined,
+            color: JournalPalette.brassLight,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _phoneDesk(bool choosing, bool typing) {
+    if (choosing) {
+      final revision = console.revision.value;
+      return JournalSurface(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: IndexedStack(
+          sizing: StackFit.expand,
+          index: hasPreparedOrder ? 1 : 0,
+          children: [
+            ExcludeFocus(
+              excluding: hasPreparedOrder,
+              child: Column(
+                children: [
+                  if (!typing) _phoneActions(_orderGroups()),
+                  // A soft keyboard can remove both surrounding bars at once.
+                  // Keep the focused field attached so typing stays in search.
+                  Expanded(
+                    key: const ValueKey('phone-order-browser'),
+                    child: _orderContext(true),
+                  ),
+                  if (!typing)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            person?.name ?? 'Orders',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: JournalPalette.heading,
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          key: const ValueKey('journal-finish-orders'),
+                          onPressed: !controller.canNavigate
+                              ? null
+                              : () async {
+                                  if (console.revision.value != revision ||
+                                      hasPreparedOrder) {
+                                    return;
+                                  }
+                                  _orderBrowser.settleTaskScroll();
+                                  if (await controller.returnToHeadquarters() &&
+                                      mounted) {
+                                    setState(() => _orders = false);
+                                  }
+                                },
+                          icon: const Icon(Icons.arrow_back),
+                          label: const Text(
+                            'Finish orders',
+                            semanticsLabel:
+                                'Return to planning; keep assigned orders',
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            if (hasPreparedOrder) _jobCard(scrollHeading: true),
+          ],
+        ),
+      );
+    }
+    if (planning && _visitAction != null) return _jobCard(scrollHeading: true);
+    if (widget.detail != null ||
+        widget.inspectedPerson != null ||
+        planning ||
+        _showReports ||
+        controller.headquarters?.siege != null) {
+      return _contextPage(true);
+    }
+    return Column(
+      children: [
+        if (!allocating) _innerRail(true),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _squadTabs(true),
+              Expanded(
+                child: JournalSurface(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      final header = SingleChildScrollView(
+                        primary: false,
+                        child: _teamHeader(
+                          true,
+                          compactHeader: true,
+                          featured: false,
+                        ),
+                      );
+                      final roster = _skills
+                          ? _skillsPaper(person)
+                          : _crewPaper(solo: members.length == 1);
+                      final wide = bounds.maxWidth >= 570;
+                      if (allocating || _pool) {
+                        return Flex(
+                          direction: wide ? Axis.horizontal : Axis.vertical,
+                          children: [
+                            Expanded(child: roster),
+                            Expanded(child: _poolPage()),
+                          ],
+                        );
+                      }
+                      final job = _hasJob && !_skills;
+                      final soloJob = job && members.length == 1;
+                      return Flex(
+                        direction: wide ? Axis.horizontal : Axis.vertical,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (wide && (!job || soloJob))
+                            Expanded(flex: 5, child: header)
+                          else if (!wide)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight:
+                                    bounds.maxHeight *
+                                    (job && !soloJob ? .30 : .44),
+                              ),
+                              child: header,
+                            ),
+                          if (job)
+                            Expanded(
+                              flex: 5,
+                              child: _jobCard(scrollHeading: true),
+                            ),
+                          if (!soloJob) Expanded(flex: 6, child: roster),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _phoneActions(List<Widget> actions) => Material(
+    color: JournalPalette.inset,
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        if (bounds.maxWidth >= actions.length * 85 * widget.textScale) {
+          return Row(
+            children: [for (final action in actions) Expanded(child: action)],
+          );
+        }
+        return SingleChildScrollView(
+          primary: false,
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final action in actions)
+                SizedBox(width: 100 * widget.textScale, child: action),
+            ],
           ),
         );
       },
@@ -1326,109 +1546,113 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     );
   }
 
-  Widget _squadTabs(bool narrow) => SizedBox(
-    width: narrow ? 48 : 58,
-    child: Column(
+  Widget _squadTabs(bool narrow) {
+    final phone = phoneLayout(context);
+    final add = IconButton(
+      key: const ValueKey('journal-new-squad'),
+      tooltip: 'Assemble a new squad',
+      onPressed: controller.canNavigate
+          ? () {
+              widget.onCloseInspection?.call();
+              unawaited(controller.openAllocation(null));
+            }
+          : null,
+      icon: const Icon(Icons.group_add, color: JournalPalette.brassLight),
+    );
+    final squads = ListView(
+      primary: false,
       children: [
-        _dailyPlanButton(),
-        Expanded(
-          child: ListView(
-            children: [
-              for (final team in game.squads)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4, right: 4),
-                  child: Tooltip(
-                    message:
-                        '${team.name}\n${team.members.length}/6 crew · ${team.activity.description}',
-                    child: Material(
-                      color: Colors.transparent,
-                      child: Ink(
-                        color: team.id == squad?.id
-                            ? JournalPalette.page
-                            : JournalPalette.ink,
-                        child: InkWell(
-                          key: ValueKey('journal-squad:${team.id}'),
-                          focusColor: JournalPalette.selected.withValues(
-                            alpha: .55,
-                          ),
-                          hoverColor: JournalPalette.selected.withValues(
-                            alpha: .22,
-                          ),
-                          onTap: controller.canNavigate
-                              ? () async {
-                                  widget.onCloseInspection?.call();
-                                  if (await controller.selectSquad(team.id)) {
-                                    controller.clearInspection();
-                                    if (mounted) {
-                                      setState(() {
-                                        _pool = false;
-                                        _poolPerson = null;
-                                      });
-                                    }
-                                  }
-                                }
-                              : null,
-                          child: Semantics(
-                            button: true,
-                            selected: team.id == squad?.id,
-                            label: 'Select squad ${team.name}',
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 7,
-                                horizontal: 3,
-                              ),
-                              child: Column(
-                                children: [
-                                  if (team.members.isNotEmpty)
-                                    CrewPortrait(
-                                      person: team.members.first,
-                                      size: narrow ? 30 : 42,
-                                    )
-                                  else
-                                    const Icon(Icons.group_outlined, size: 28),
-                                  Text(
-                                    '${team.members.length}/6',
-                                    style: JournalPalette.small.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: team.id == squad?.id
-                                          ? JournalPalette.ink
-                                          : JournalPalette.page,
-                                    ),
-                                  ),
-                                  if (team.activity.type != ActivityType.none)
-                                    Icon(
-                                      Icons.assignment_turned_in,
-                                      size: 14,
-                                      color: team.id == squad?.id
-                                          ? JournalPalette.binding
-                                          : JournalPalette.selected,
-                                    ),
-                                ],
+        if (phone) _dailyPlanButton(),
+        for (final team in game.squads)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, right: 4),
+            child: Tooltip(
+              message:
+                  '${team.name}\n${team.members.length}/6 crew · ${team.activity.description}',
+              child: Material(
+                color: Colors.transparent,
+                child: Ink(
+                  color: team.id == squad?.id
+                      ? JournalPalette.page
+                      : JournalPalette.ink,
+                  child: InkWell(
+                    key: ValueKey('journal-squad:${team.id}'),
+                    focusColor: JournalPalette.selected.withValues(alpha: .55),
+                    hoverColor: JournalPalette.selected.withValues(alpha: .22),
+                    onTap: controller.canNavigate
+                        ? () async {
+                            widget.onCloseInspection?.call();
+                            if (await controller.selectSquad(team.id)) {
+                              controller.clearInspection();
+                              if (mounted) {
+                                setState(() {
+                                  _pool = false;
+                                  _poolPerson = null;
+                                });
+                              }
+                            }
+                          }
+                        : null,
+                    child: Semantics(
+                      button: true,
+                      selected: team.id == squad?.id,
+                      label: 'Select squad ${team.name}',
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 7,
+                          horizontal: 3,
+                        ),
+                        child: Column(
+                          children: [
+                            if (team.members.isNotEmpty)
+                              CrewPortrait(
+                                person: team.members.first,
+                                size: narrow ? 30 : 42,
+                              )
+                            else
+                              const Icon(Icons.group_outlined, size: 28),
+                            Text(
+                              '${team.members.length}/6',
+                              style: JournalPalette.small.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: team.id == squad?.id
+                                    ? JournalPalette.ink
+                                    : JournalPalette.page,
                               ),
                             ),
-                          ),
+                            if (team.activity.type != ActivityType.none)
+                              Icon(
+                                Icons.assignment_turned_in,
+                                size: 14,
+                                color: team.id == squad?.id
+                                    ? JournalPalette.binding
+                                    : JournalPalette.selected,
+                              ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
-            ],
+              ),
+            ),
           ),
-        ),
-        IconButton(
-          key: const ValueKey('journal-new-squad'),
-          tooltip: 'Assemble a new squad',
-          onPressed: controller.canNavigate
-              ? () {
-                  widget.onCloseInspection?.call();
-                  unawaited(controller.openAllocation(null));
-                }
-              : null,
-          icon: const Icon(Icons.group_add, color: JournalPalette.brassLight),
-        ),
+        if (phone) add,
       ],
-    ),
-  );
+    );
+    return SizedBox(
+      width: narrow ? 48 : 58,
+      child: phone
+          ? squads
+          : Column(
+              children: [
+                _dailyPlanButton(),
+                Expanded(child: squads),
+                add,
+              ],
+            ),
+    );
+  }
 
   bool get _hasJob =>
       _selectedDestination != null ||
@@ -1627,141 +1851,173 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     );
   }
 
-  Widget _innerRail(bool narrow) => SizedBox(
-    width: widget.textScale > 1.1
-        ? 102
-        : narrow
-        ? 70
-        : 78,
-    child: DecoratedBox(
-      decoration: const BoxDecoration(
-        color: JournalPalette.inset,
-        border: Border(left: BorderSide(color: JournalPalette.rule)),
+  List<Widget> _orderGroups() => [
+    for (final (index, icon, label) in <(int, IconData, String)>[
+      (0, Icons.account_balance, 'Business'),
+      (1, Icons.people, 'Personnel'),
+      (2, Icons.campaign, 'Activism'),
+      (3, Icons.security, 'Operations'),
+    ])
+      _railButton(
+        icon,
+        label,
+        _orderBrowser.group == index,
+        controller.canNavigate ? () => _openGroup(index) : null,
+        key: 'journal-order-group:$index',
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _railButton(
-                    Icons.receipt_long,
-                    'Reports',
-                    _showReports && !_orders && widget.detail == null,
-                    controller.canNavigate
-                        ? () async {
-                            _orderBrowser.settleTaskScroll();
-                            if (await controller.returnToHeadquarters() &&
-                                mounted) {
-                              widget.onCloseInspection?.call();
-                              setState(() {
-                                _orders = false;
-                                _pool = false;
-                                _pendingOrder = null;
-                                _showReports = true;
-                              });
-                            }
-                          }
-                        : null,
-                    key: 'journal-reports',
-                    semanticLabel: 'Crew reports',
-                  ),
-                  _railButton(
-                    Icons.assignment,
-                    'Orders',
-                    _orders || activityFrame || planning,
-                    person == null || !controller.canNavigate
-                        ? null
-                        : _openOrders,
-                    key: 'journal-orders',
-                  ),
-                  const SizedBox(height: 7),
-                  if (_orders || activityFrame || planning) ...[
-                    for (final (index, icon, label)
-                        in <(int, IconData, String)>[
-                          (0, Icons.account_balance, 'Business'),
-                          (1, Icons.people, 'Personnel'),
-                          (2, Icons.campaign, 'Activism'),
-                          (3, Icons.security, 'Operations'),
-                        ])
-                      _railButton(
-                        icon,
-                        label,
-                        _orderBrowser.group == index,
-                        controller.canNavigate ? () => _openGroup(index) : null,
-                        key: 'journal-order-group:$index',
-                      ),
+  ];
+
+  Widget _innerRail(bool narrow) {
+    final top = [
+      _railButton(
+        Icons.receipt_long,
+        'Reports',
+        _showReports && !_orders && widget.detail == null,
+        controller.canNavigate
+            ? () async {
+                _orderBrowser.settleTaskScroll();
+                if (phoneLayout(context) && widget.onSection != null) {
+                  widget.onSection!(JournalSection.reports.id);
+                  return;
+                }
+                if (await controller.returnToHeadquarters() && mounted) {
+                  widget.onCloseInspection?.call();
+                  setState(() {
+                    _orders = false;
+                    _pool = false;
+                    _pendingOrder = null;
+                    _showReports = true;
+                  });
+                }
+              }
+            : null,
+        key: 'journal-reports',
+        semanticLabel: 'Crew reports',
+      ),
+      _railButton(
+        Icons.assignment,
+        'Orders',
+        _orders || activityFrame || planning,
+        person == null || !controller.canNavigate ? null : _openOrders,
+        key: 'journal-orders',
+      ),
+    ];
+    final bottom = [
+      _railButton(
+        Icons.manage_accounts,
+        'Assign to\nsquads',
+        _pool || allocating,
+        controller.canNavigate
+            ? () async {
+                widget.onCloseInspection?.call();
+                if (await controller.openAllocation(squad?.id)) {
+                  if (mounted) {
+                    setState(() {
+                      _pool = true;
+                      _orders = false;
+                    });
+                  }
+                }
+              }
+            : null,
+        key: 'journal-pool',
+        semanticLabel: 'Assign to squads',
+      ),
+      _railButton(
+        Icons.assignment_ind,
+        'All people',
+        console.navigation?.section == 'people' ||
+            console.journalProfile != null,
+        controller.canNavigate
+            ? () async {
+                widget.onCloseInspection?.call();
+                setState(() {
+                  _orders = false;
+                  _pool = false;
+                  _showReports = false;
+                  _personnelTools = false;
+                  _pendingOrder = null;
+                });
+                if (widget.onSection != null) {
+                  widget.onSection!(peopleJournalSection);
+                } else {
+                  await controller.openPersonnelDirectory();
+                }
+              }
+            : null,
+        key: 'journal-clipboard',
+      ),
+      _railButton(
+        Icons.directions_car,
+        'Vehicles',
+        console.navigation?.section == 'vehicles',
+        controller.canNavigate && !undercover
+            ? () => _openManagementSection('v')
+            : null,
+        key: 'journal-vehicles',
+      ),
+      _railButton(
+        Icons.inventory_2,
+        'Equipment',
+        console.navigation?.section == 'equipment',
+        controller.canNavigate ? () => _openManagementSection('e') : null,
+        key: 'journal-equipment',
+      ),
+    ];
+    if (phoneLayout(context)) {
+      final actions = [top.last, ...bottom.reversed, top.first];
+      if (MediaQuery.sizeOf(context).width >= 620 * widget.textScale) {
+        return _phoneActions(actions);
+      }
+      return Material(
+        color: JournalPalette.inset,
+        child: Row(
+          children: [
+            for (final action in actions.skip(_moreTools ? 3 : 0).take(3))
+              Expanded(child: action),
+            IconButton(
+              tooltip: _moreTools
+                  ? 'Show orders and equipment'
+                  : 'More crew actions',
+              onPressed: () => setState(() => _moreTools = !_moreTools),
+              icon: Icon(_moreTools ? Icons.chevron_left : Icons.chevron_right),
+            ),
+          ],
+        ),
+      );
+    }
+    return SizedBox(
+      width: widget.textScale > 1.1
+          ? 102
+          : narrow
+          ? 70
+          : 78,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: JournalPalette.inset,
+          border: Border(left: BorderSide(color: JournalPalette.rule)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ...top,
+                    const SizedBox(height: 7),
+                    if (_orders || activityFrame || planning) ..._orderGroups(),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          _railButton(
-            Icons.manage_accounts,
-            'Assign to\nsquads',
-            _pool || allocating,
-            controller.canNavigate
-                ? () async {
-                    widget.onCloseInspection?.call();
-                    if (await controller.openAllocation(squad?.id)) {
-                      if (mounted) {
-                        setState(() {
-                          _pool = true;
-                          _orders = false;
-                        });
-                      }
-                    }
-                  }
-                : null,
-            key: 'journal-pool',
-            semanticLabel: 'Assign to squads',
-          ),
-          _railButton(
-            Icons.assignment_ind,
-            'All people',
-            console.navigation?.section == 'people' ||
-                console.journalProfile != null,
-            controller.canNavigate
-                ? () async {
-                    widget.onCloseInspection?.call();
-                    setState(() {
-                      _orders = false;
-                      _pool = false;
-                      _showReports = false;
-                      _personnelTools = false;
-                      _pendingOrder = null;
-                    });
-                    if (widget.onSection != null) {
-                      widget.onSection!(peopleJournalSection);
-                    } else {
-                      await controller.openPersonnelDirectory();
-                    }
-                  }
-                : null,
-            key: 'journal-clipboard',
-          ),
-          _railButton(
-            Icons.directions_car,
-            'Vehicles',
-            console.navigation?.section == 'vehicles',
-            controller.canNavigate && !undercover
-                ? () => _openManagementSection('v')
-                : null,
-            key: 'journal-vehicles',
-          ),
-          _railButton(
-            Icons.inventory_2,
-            'Equipment',
-            console.navigation?.section == 'equipment',
-            controller.canNavigate ? () => _openManagementSection('e') : null,
-            key: 'journal-equipment',
-          ),
-        ],
+            ...bottom,
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Future<bool> _openManagementSection(String key) async {
     widget.onCloseInspection?.call();
@@ -1783,7 +2039,8 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     String? semanticLabel,
   }) {
     final large = widget.textScale > 1.1;
-    final showIcon = !_compact && !large;
+    final phone = phoneLayout(context);
+    final showIcon = !phone && !_compact && !large;
     final orderGroup = key.startsWith('journal-order-group:');
     final primary = key == 'journal-orders' && onTap != null && !selected;
     final background = selected
@@ -1816,12 +2073,12 @@ class OrganisationJournalState extends State<OrganisationJournal> {
             label: semanticLabel ?? label,
             child: Container(
               alignment: Alignment.center,
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: BoxConstraints(minHeight: phone ? 48 : 44),
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: JournalPalette.rule)),
               ),
               padding: EdgeInsets.symmetric(
-                horizontal: 2,
+                horizontal: phone ? 5 : 2,
                 vertical: showIcon ? 6 : 8,
               ),
               child: Column(
@@ -1837,7 +2094,11 @@ class OrganisationJournalState extends State<OrganisationJournal> {
                       label,
                       textAlign: TextAlign.center,
                       style: JournalPalette.small.copyWith(
-                        fontSize: large ? 11 : 12,
+                        fontSize: phone
+                            ? 14
+                            : large
+                            ? 11
+                            : 12,
                         height: 1.15,
                         fontWeight: FontWeight.w700,
                         color: foreground,
@@ -1970,7 +2231,7 @@ class OrganisationJournalState extends State<OrganisationJournal> {
         ? 'Individual assignment'
         : 'Crew · ${members.length}/6',
     rows: [for (final member in members) _memberView(member, solo: solo)],
-    onChooseTask: _hasJob ? null : _selectedTaskCommand,
+    onChooseTask: _hasJob || phoneLayout(context) ? null : _selectedTaskCommand,
     taskActor: solo ? null : person?.name,
     showReorder:
         !undercover &&
@@ -1997,7 +2258,7 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     canAcceptPerson: (personId) =>
         !controller.busy && !members.any((member) => member.id == personId),
     onTransfer: (personId) => unawaited(controller.assignPerson(personId)),
-    hint: _hasJob
+    hint: _hasJob || phoneLayout(context)
         ? null
         : solo
         ? (_showGuidance ? 'Use Wait a day to carry out your plan.' : null)
@@ -2066,7 +2327,7 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     final injury = crewInjurySummary(member);
     final location = member.location?.getName(short: true) ?? 'In hiding';
     final showingOrders = _orders || activityFrame;
-    final stacked = _compact && widget.textScale > 1.1;
+    final stacked = phoneLayout(context) || _compact && widget.textScale > 1.1;
     final clothing = member.equippedClothing;
     final clothingSummary = _clothingSummary(member);
     final skillSummary = _topSkills(member);
@@ -2651,7 +2912,10 @@ class OrganisationJournalState extends State<OrganisationJournal> {
       search: browsing.catalog.isEmpty
           ? null
           : Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: EdgeInsets.only(
+                top: phoneLayout(context) ? 8 : 0,
+                bottom: 6,
+              ),
               child: TextField(
                 key: const ValueKey('journal-order-search'),
                 controller: _orderBrowser.search,
@@ -2873,7 +3137,22 @@ class OrganisationJournalState extends State<OrganisationJournal> {
     ),
   );
 
-  Widget _reportsContext(bool narrow) => Column(
+  Widget _reportsContext(bool narrow) {
+    if (phoneLayout(context)) {
+      return LayoutBuilder(
+        builder: (context, bounds) => SingleChildScrollView(
+          primary: false,
+          child: SizedBox(
+            height: bounds.maxHeight.clamp(610.0, double.infinity),
+            child: _reportsBody(),
+          ),
+        ),
+      );
+    }
+    return _reportsBody();
+  }
+
+  Widget _reportsBody() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       DayReportStrip(

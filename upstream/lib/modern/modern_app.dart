@@ -1425,7 +1425,13 @@ class _ModernGameShellState extends State<ModernGameShell> {
             if (_canSwitchSections) _sectionStrip(),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.all(compact ? 8 : 12),
+                padding: EdgeInsets.all(
+                  phoneLayout(context)
+                      ? 3
+                      : compact
+                      ? 8
+                      : 12,
+                ),
                 child: menu != null
                     ? JournalTitleMenu(
                         console: console,
@@ -1451,7 +1457,9 @@ class _ModernGameShellState extends State<ModernGameShell> {
                       ),
               ),
             ),
-            _statusbar(),
+            if (!phoneLayout(context) ||
+                menu == null && !fieldPrompt && !tactical)
+              _statusbar(),
           ],
         ),
       ),
@@ -1683,6 +1691,7 @@ class _ModernGameShellState extends State<ModernGameShell> {
                       console.actions.isEmpty)
               ? _inputBar()
               : null,
+          movementEnabled: movementEnabled,
           movement: _movementStrip(),
         );
       },
@@ -2172,18 +2181,21 @@ class _ModernGameShellState extends State<ModernGameShell> {
     final escapeAction = console.actions
         .where((action) => action.key.toLowerCase() == 'v' && action.enabled)
         .firstOrNull;
+    final phone = phoneLayout(context);
     return Wrap(
       spacing: 8,
       runSpacing: 8,
+      alignment: phone ? WrapAlignment.center : WrapAlignment.start,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(right: 10),
-          child: Text(
-            fleeing ? 'Choose an escape direction' : 'Move your squad',
-            style: const TextStyle(fontWeight: FontWeight.w600),
+        if (!phone || fleeing)
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Text(
+              fleeing ? 'Choose an escape direction' : 'Move your squad',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
-        ),
         for (final (direction, icon) in [
           ('Left', Icons.arrow_back),
           ('Up', Icons.arrow_upward),
@@ -2191,26 +2203,30 @@ class _ModernGameShellState extends State<ModernGameShell> {
           ('Right', Icons.arrow_forward),
         ])
           IconButton.outlined(
+            style: phone
+                ? IconButton.styleFrom(minimumSize: const Size(52, 48))
+                : null,
             tooltip: 'Move ${direction.toLowerCase()}',
             onPressed: directions[direction]?.enabled == true
                 ? () => _sendFieldAction(directions[direction]!, revision)
                 : null,
             icon: Icon(icon, size: 20),
           ),
-        SizedBox(
-          width: 280,
-          height: 36 * _textScale,
-          child: Text(
-            fieldPrompt && !fleeing
-                ? 'Answer the current prompt to continue.'
-                : !canMove
-                ? escapeAction == null
-                      ? 'Resolve the current decision to move.'
-                      : 'Resolve the encounter or choose ${escapeAction.label}.'
-                : 'Click an adjacent tile or use the arrow keys.',
-            style: const TextStyle(color: muted, fontSize: 12),
+        if (!phone)
+          SizedBox(
+            width: 280,
+            height: 36 * _textScale,
+            child: Text(
+              fieldPrompt && !fleeing
+                  ? 'Answer the current prompt to continue.'
+                  : !canMove
+                  ? escapeAction == null
+                        ? 'Resolve the current decision to move.'
+                        : 'Resolve the encounter or choose ${escapeAction.label}.'
+                  : 'Click an adjacent tile or use the arrow keys.',
+              style: const TextStyle(color: muted, fontSize: 12),
+            ),
           ),
-        ),
       ],
     );
   }

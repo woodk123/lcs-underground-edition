@@ -42,6 +42,54 @@ class OrganisationFooterView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (phoneLayout(context)) {
+      return Row(
+        children: [
+          IconButton(
+            key: const ValueKey('journal-more-commands'),
+            tooltip: 'HQ commands',
+            color: JournalPalette.card,
+            onPressed: onHeadquartersCommands,
+            icon: const Icon(Icons.more_horiz),
+          ),
+          IconButton(
+            key: const ValueKey('journal-save-exit'),
+            tooltip: 'Save & exit',
+            color: JournalPalette.card,
+            onPressed: onSaveExit,
+            icon: const Icon(Icons.save_outlined),
+          ),
+          if (cancelDepartureLabel != null)
+            IconButton(
+              key: const ValueKey('journal-cancel-departure'),
+              tooltip: cancelDepartureLabel!,
+              color: JournalPalette.selected,
+              onPressed: onCancelDeparture,
+              icon: const Icon(Icons.cancel_outlined),
+            ),
+          Expanded(
+            child: Text(
+              dateFunds,
+              key: const ValueKey('journal-date-funds'),
+              textAlign: TextAlign.center,
+              style: JournalPalette.small.copyWith(color: JournalPalette.card),
+            ),
+          ),
+          if (!primary.detailOwnsContinue)
+            Expanded(
+              child: FilledButton(
+                key: const ValueKey('journal-advance-day'),
+                onPressed: primary.onPressed,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(44, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                child: Text(primary.label, textAlign: TextAlign.center),
+              ),
+            ),
+        ],
+      );
+    }
     final utilities = <Widget>[
       Tooltip(
         message: 'More headquarters commands',

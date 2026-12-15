@@ -164,6 +164,13 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
     // A new movement may consist of just its founder. Keep the board close
     // around small rosters, but don't resize it as the player types a query.
     final smallRoster = snapshot.people.length <= 4;
+    final phone = phoneLayout(context);
+    final short = phone && MediaQuery.sizeOf(context).height < 290;
+    final controls = [
+      _filters(),
+      _overview(),
+      const Divider(thickness: 1, height: 1, color: JournalPalette.ink),
+    ];
     return DefaultTextStyle.merge(
       style: JournalPalette.body,
       child: Column(
@@ -172,9 +179,7 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
         children: [
           _masthead(),
           const Divider(thickness: 4, height: 8, color: JournalPalette.ink),
-          _filters(),
-          _overview(),
-          const Divider(thickness: 1, height: 1, color: JournalPalette.ink),
+          if (!phone) ...controls,
           Flexible(
             child: Scrollbar(
               controller: _scroll,
@@ -187,6 +192,7 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
                 // including at fractional reading sizes.
                 padding: const EdgeInsets.only(right: 10, bottom: 12),
                 children: [
+                  if (phone) ...controls,
                   if (controller.showMeetings) _meetings(),
                   if (visible.isEmpty)
                     Padding(
@@ -214,7 +220,7 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
             ),
           ),
           const Divider(thickness: 2, height: 8, color: JournalPalette.ink),
-          if (selected != null) _actions(selected),
+          if (selected != null && !short) _actions(selected),
           if (widget.navigationUnavailableReason != null)
             Text(
               widget.navigationUnavailableReason!,
@@ -237,13 +243,17 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
           namesRoute: true,
           child: Text(
             'Daily plan',
-            style: JournalPalette.title.copyWith(fontSize: 30),
+            style: JournalPalette.title.copyWith(
+              fontSize: phoneLayout(context) ? 22 : 30,
+            ),
           ),
         ),
         const SizedBox(width: 18),
         Expanded(
           child: Text(
-            '${date.day} ${getMonth(date.month)} ${date.year} · Living crew and sleeper agents',
+            phoneLayout(context)
+                ? '${date.day} ${getMonth(date.month)} ${date.year}'
+                : '${date.day} ${getMonth(date.month)} ${date.year} · Living crew and sleeper agents',
             style: JournalPalette.small,
           ),
         ),
@@ -311,7 +321,17 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
           if (bounds.maxWidth < 720 * scale) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [search, filters],
+              children: [
+                search,
+                if (phoneLayout(context))
+                  SingleChildScrollView(
+                    primary: false,
+                    scrollDirection: Axis.horizontal,
+                    child: filters,
+                  )
+                else
+                  filters,
+              ],
             );
           }
           return Row(
@@ -355,62 +375,68 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
       else if (atRisk > 0)
         '$atRisk ${atRisk == 1 ? 'meeting' : 'meetings'} at risk',
     ];
+    final summaryView = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 14,
+          children: [
+            Text(
+              summary,
+              key: const ValueKey('daily-plan-summary'),
+              style: JournalPalette.body.copyWith(
+                color: idle == 0
+                    ? JournalPalette.olive
+                    : JournalPalette.binding,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (facts.isNotEmpty)
+              Text(
+                facts.join(' · '),
+                key: const ValueKey('daily-plan-alerts'),
+                style: JournalPalette.small,
+              ),
+          ],
+        ),
+        if (controller.filter == DailyPlanFilter.needsOrder)
+          const Text(
+            'Available active crew currently Laying Low. Leaving this order in place can be intentional.',
+            style: JournalPalette.small,
+          )
+        else if (idle > 0 &&
+            controller.filter == DailyPlanFilter.all &&
+            widget.navigationUnavailableReason == null &&
+            JournalPreferences.of(context).showGuidance)
+          const Text(
+            'Choose Assign order to browse jobs, or keep Laying Low.',
+            style: JournalPalette.small,
+          ),
+      ],
+    );
+    final meetings = TextButton.icon(
+      key: const ValueKey('daily-plan-meetings'),
+      onPressed: () {
+        controller.toggleMeetings();
+        if (controller.showMeetings && _scroll.hasClients) {
+          _scroll.jumpTo(0);
+        }
+      },
+      icon: Icon(
+        controller.showMeetings ? Icons.expand_less : Icons.expand_more,
+      ),
+      label: Text('Recruitment meetings (${plan.meetings.length})'),
+    );
+    if (phoneLayout(context) && MediaQuery.sizeOf(context).width < 620) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [summaryView, meetings],
+      );
+    }
     return Row(
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 14,
-                children: [
-                  Text(
-                    summary,
-                    key: const ValueKey('daily-plan-summary'),
-                    style: JournalPalette.body.copyWith(
-                      color: idle == 0
-                          ? JournalPalette.olive
-                          : JournalPalette.binding,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (facts.isNotEmpty)
-                    Text(
-                      facts.join(' · '),
-                      key: const ValueKey('daily-plan-alerts'),
-                      style: JournalPalette.small,
-                    ),
-                ],
-              ),
-              if (controller.filter == DailyPlanFilter.needsOrder)
-                const Text(
-                  'Available active crew currently Laying Low. Leaving this order in place can be intentional.',
-                  style: JournalPalette.small,
-                )
-              else if (idle > 0 &&
-                  controller.filter == DailyPlanFilter.all &&
-                  widget.navigationUnavailableReason == null &&
-                  JournalPreferences.of(context).showGuidance)
-                const Text(
-                  'Choose Assign order to browse jobs, or keep Laying Low.',
-                  style: JournalPalette.small,
-                ),
-            ],
-          ),
-        ),
-        TextButton.icon(
-          key: const ValueKey('daily-plan-meetings'),
-          onPressed: () {
-            controller.toggleMeetings();
-            if (controller.showMeetings && _scroll.hasClients) {
-              _scroll.jumpTo(0);
-            }
-          },
-          icon: Icon(
-            controller.showMeetings ? Icons.expand_less : Icons.expand_more,
-          ),
-          label: Text('Recruitment meetings (${plan.meetings.length})'),
-        ),
+        Expanded(child: summaryView),
+        meetings,
       ],
     );
   }
@@ -442,6 +468,11 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
   Widget _person(MovementDailyPlanPerson person, bool selected) {
     final controller = widget.controller;
     final expanded = controller.expandedIds.contains(person.id);
+    final stacked =
+        phoneLayout(context) &&
+        MediaQuery.sizeOf(context).width /
+                MediaQuery.textScalerOf(context).scale(1) <
+            620;
     final detailsLabel =
         '${expanded ? 'Hide' : 'Show'} daily plan details for ${person.name}';
     return Material(
@@ -516,10 +547,12 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(flex: 5, child: _assignment(person)),
-                      const SizedBox(width: 8),
-                      _quickAction(person),
+                      if (!stacked) ...[
+                        const SizedBox(width: 14),
+                        Expanded(flex: 5, child: _assignment(person)),
+                        const SizedBox(width: 8),
+                        _quickAction(person),
+                      ],
                       const SizedBox(width: 6),
                       IconButton(
                         key: ValueKey('daily-plan-details:${person.id}'),
@@ -532,6 +565,11 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
                       ),
                     ],
                   ),
+                  if (stacked) ...[
+                    const SizedBox(height: 8),
+                    _assignment(person),
+                    _quickAction(person),
+                  ],
                   if (expanded) _details(person, selected),
                 ],
               ),
@@ -652,20 +690,35 @@ class _JournalDailyPlanState extends State<JournalDailyPlan> {
   );
 
   Widget _actions(MovementDailyPlanPerson person) {
+    final stacked =
+        phoneLayout(context) && MediaQuery.sizeOf(context).width < 620;
     final navigationEnabled = widget.navigationUnavailableReason == null;
     final orderReason = person.orderUnavailableReason;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Flex(
+          direction: stacked ? Axis.vertical : Axis.horizontal,
+          crossAxisAlignment: stacked
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                'Selected: ${person.name}',
+            if (stacked)
+              Text(
+                person.name,
                 key: const ValueKey('daily-plan-selected'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: JournalPalette.heading,
+              )
+            else
+              Expanded(
+                child: Text(
+                  'Selected: ${person.name}',
+                  key: const ValueKey('daily-plan-selected'),
+                  style: JournalPalette.heading,
+                ),
               ),
-            ),
             const SizedBox(width: 10),
             Wrap(
               spacing: 8,

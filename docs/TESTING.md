@@ -18,9 +18,9 @@ Ordinary Python test discovery also checks the maintained links in its own check
 
 ## Supported window sizes
 
-The minimum supported game area is **1024×720 logical pixels**; the Windows startup default remains **1280×720**. Browser dimensions refer to the usable page viewport, excluding browser chrome. Use 1024×720 with 150% reading size for compact acceptance checks, alongside the normal desktop case. Keep controls reachable through scrolling and keyboard focus when enlarged text needs more space.
+The minimum supported desktop game area is **1024×720 logical pixels**; the Windows startup default remains **1280×720**. Browser dimensions refer to the usable page viewport, excluding browser chrome. Use 1024×720 with 150% reading size for compact acceptance checks, alongside the normal desktop case. Keep controls reachable through scrolling and keyboard focus when enlarged text needs more space.
 
-Smaller windows, including 800×600 and phone-sized viewports, are outside the supported layout target. Existing narrower component tests are optional overflow and robustness checks, not additional supported resolutions. They must not dictate the normal desktop layout. Historical captures and reports retain the dimensions at which they were recorded; rerun current helpers for evidence against the new minimum.
+For Android browser play, check **384×750 portrait** and **824×360 landscape** in CSS pixels, allowing for browser controls. On the [isolated web build](#prepare-an-isolated-web-build) at port 18879 run `node scripts/mobile_browser_review.mjs --expected-hash $expected`. It uses Chromium touch emulation at device scale factor 3 and the bundled Felix campaign. It checks touch coordinates, opens Daily plan and Equipment, browses the map and cancels a draft. Inspect both sets of captures. The phone cases in `organisation_journal_test.dart` also check rotation with enlarged text and a pending order. Check real keyboards, browser bars and device performance separately on hardware. Smaller desktop windows remain best effort.
 
 ## Automated regressions
 

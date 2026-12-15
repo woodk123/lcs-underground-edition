@@ -120,9 +120,8 @@ class JournalPeopleViewState extends State<JournalPeopleView> {
   int? _staffingId;
 
   @override
-  Widget build(BuildContext context) => Material(
-    type: MaterialType.transparency,
-    child: Column(
+  Widget build(BuildContext context) {
+    final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
@@ -187,25 +186,40 @@ class JournalPeopleViewState extends State<JournalPeopleView> {
           const SizedBox(height: 8),
         ],
         const Divider(color: JournalPalette.rule),
-        Expanded(
-          child: switch (_scope) {
-            JournalPeopleScope.people => PersonnelDirectory(
-              showHeading: false,
-              people: widget.people,
-              controller: widget.directoryController,
-              onOpen: widget.onOpenProfile,
-              onAssignOrder: widget.onAssignOrder,
-              onJoinSquad: widget.onJoinSquad,
-              onTools: widget.onTools,
-              enabled: widget.enabled,
-            ),
-            JournalPeopleScope.leadership => _leadership(),
-            JournalPeopleScope.captives => _captives(),
-          },
-        ),
       ],
-    ),
-  );
+    );
+    final body = switch (_scope) {
+      JournalPeopleScope.people => PersonnelDirectory(
+        showHeading: false,
+        people: widget.people,
+        controller: widget.directoryController,
+        onOpen: widget.onOpenProfile,
+        onAssignOrder: widget.onAssignOrder,
+        onJoinSquad: widget.onJoinSquad,
+        onTools: widget.onTools,
+        enabled: widget.enabled,
+      ),
+      JournalPeopleScope.leadership => _leadership(),
+      JournalPeopleScope.captives => _captives(),
+    };
+    return Material(
+      type: MaterialType.transparency,
+      child: phoneLayout(context)
+          ? NestedScrollView(
+              headerSliverBuilder: (_, _) => [
+                SliverToBoxAdapter(child: header),
+              ],
+              body: body,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                Expanded(child: body),
+              ],
+            ),
+    );
+  }
 
   Widget _leadership() {
     final people =

@@ -83,13 +83,22 @@ class OrganisationOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = phoneLayout(context);
     final enlarged = MediaQuery.textScalerOf(context).scale(12) > 13.5;
     final summaryStyle = JournalPalette.small.copyWith(
-      fontSize: enlarged ? 11 : 13,
+      fontSize: phone
+          ? 15
+          : enlarged
+          ? 11
+          : 13,
       height: 1.2,
     );
     final commandStyle = JournalPalette.body.copyWith(
-      fontSize: enlarged ? 11 : 13,
+      fontSize: phone
+          ? 15
+          : enlarged
+          ? 11
+          : 13,
       fontWeight: FontWeight.w700,
       height: 1.2,
     );
@@ -99,7 +108,13 @@ class OrganisationOrderCard extends StatelessWidget {
         key: const ValueKey('journal-current-order'),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: JournalPalette.title.copyWith(fontSize: enlarged ? 15 : 18),
+        style: JournalPalette.title.copyWith(
+          fontSize: phone
+              ? 23
+              : enlarged
+              ? 15
+              : 18,
+        ),
       ),
       Text(
         data.stateLabel,
@@ -107,7 +122,7 @@ class OrganisationOrderCard extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: JournalPalette.small.copyWith(
-          fontSize: 11.5,
+          fontSize: phone ? 14 : 11.5,
           height: 1.2,
           fontWeight: FontWeight.w700,
           color: data.prepared ? JournalPalette.binding : JournalPalette.olive,
@@ -147,7 +162,7 @@ class OrganisationOrderCard extends StatelessWidget {
                   key: const ValueKey('journal-change-task'),
                   onPressed: onEdit,
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(44, 31),
+                    minimumSize: Size(44, phone ? 44 : 31),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     textStyle: commandStyle,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -160,14 +175,17 @@ class OrganisationOrderCard extends StatelessWidget {
                 onPressed: onDetails,
                 icon: const Icon(Icons.info_outline, size: 18),
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                constraints: BoxConstraints(
+                  minWidth: phone ? 44 : 28,
+                  minHeight: phone ? 44 : 28,
+                ),
                 style: IconButton.styleFrom(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: phone ? 8 : 2),
           if (!scrollHeading) ...heading,
           Expanded(
             child: SingleChildScrollView(
@@ -273,7 +291,7 @@ class OrganisationOrderCard extends StatelessWidget {
                     key: const ValueKey('journal-confirm-order'),
                     onPressed: onConfirm,
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(44, 34),
+                      minimumSize: Size(44, phone ? 48 : 34),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 3,
@@ -290,7 +308,7 @@ class OrganisationOrderCard extends StatelessWidget {
                     key: const ValueKey('journal-finish-orders'),
                     onPressed: onFinish,
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(44, 34),
+                      minimumSize: Size(44, phone ? 48 : 34),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 3,
@@ -322,7 +340,7 @@ class OrganisationOrderCard extends StatelessWidget {
                         : null,
                     onPressed: onCancel,
                     style: TextButton.styleFrom(
-                      minimumSize: const Size(44, 34),
+                      minimumSize: Size(44, phone ? 48 : 34),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 3,

@@ -56,18 +56,19 @@ class ModernShellTopBar extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ColoredBox(
-                color: _vermilion,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: SvgPicture.asset(
-                    'assets/modern/app_mark.svg',
-                    width: 40,
-                    height: 40,
-                    excludeFromSemantics: true,
+              if (bounds.maxWidth >= 500 || date == null)
+                ColoredBox(
+                  color: _vermilion,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: SvgPicture.asset(
+                      'assets/modern/app_mark.svg',
+                      width: 40,
+                      height: 40,
+                      excludeFromSemantics: true,
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Row(
